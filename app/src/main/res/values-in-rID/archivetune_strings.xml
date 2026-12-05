@@ -7,8 +7,6 @@
     <string name="music_recognition_processing">Memproses…</string>
     <string name="music_recognition_listen_again">Dengarkan lagi</string>
     <string name="music_recognition_no_match">Tidak ada kecocokan yang ditemukan</string>
-    <string name="music_recognition_signature_failed">Tidak dapat membuat tanda tangan</string>
-    <string name="music_recognition_recognition_failed">Pengenalan gagal</string>
     <string name="music_recognition_open_shazam">Buka Shazam</string>
     <string name="music_recognition_lyrics_preview">Pratinjau lirik</string>
     <string name="music_recognition_permission_title">Izin mikrofon</string>
@@ -25,7 +23,6 @@
     <string name="music_recognition_notification_status_processing">MEMPROSES</string>
     <string name="music_recognition_notification_status_result">HASIL</string>
     <string name="music_recognition_notification_listening_title">Mendengarkan musik</string>
-    <string name="music_recognition_notification_listening_text">Merekam audio yang diputar di perangkat ini</string>
     <string name="music_recognition_notification_processing_title">Memproses audio</string>
     <string name="music_recognition_notification_processing_text">Mencocokkan sidik jari audio yang direkam</string>
     <string name="music_recognition_notification_artist">Artis: %1$s</string>
@@ -34,10 +31,7 @@
     <string name="music_recognition_notification_release">Rilis: %1$s</string>
     <string name="music_recognition_notification_label">Label: %1$s</string>
     <string name="music_recognition_notification_isrc">ISRC: %1$s</string>
-    <string name="music_recognition_notification_no_match_title">Lagu tidak ditemukan</string>
     <string name="music_recognition_notification_no_match_text">Jaga agar musik tetap diputar dengan jelas, lalu coba pengenalan lagi.</string>
-    <string name="music_recognition_notification_recording_failed_title">Tidak dapat merekam audio perangkat</string>
-    <string name="music_recognition_notification_recording_failed_text">Aplikasi yang sedang memutar mungkin memblokir perekaman audio, atau pemutaran mungkin telah berhenti.</string>
     <string name="music_recognition_notification_signature_failed_text">Audio yang direkam tidak berisi cukup musik untuk diidentifikasi.</string>
     <string name="music_recognition_notification_recognition_failed_text">Layanan pengenalan tidak dapat mengidentifikasi audio ini. Coba lagi sebentar lagi.</string>
     <string name="music_recognition_history">Riwayat pengenalan</string>
@@ -259,7 +253,6 @@
     <string name="lyrics_share_background_blur">Latar belakang blur</string>
     <string name="lyrics_share_background_blur_value">%1$d piksel</string>
     <string name="lyrics_line_blur">Blur baris lirik</string>
-    <string name="show_lyrics_player_controls">Tampilkan kontrol pemutar</string>
     <string name="lyrics_share_background_dim">Latar belakang redup</string>
     <string name="lyrics_share_background_dim_value">%1$d%%</string>
     <string name="lyrics_share_show_cover">Tampilkan sampul album</string>
@@ -271,7 +264,6 @@
     <string name="lyrics_share_style_deep_blur">Blur mendalam</string>
     <string name="lyrics_share_style_vivid_glow">Kilau cerah</string>
     <string name="lyrics_share_export_failed">Gagal membuat gambar: %1$s</string>
-    <string name="lyrics_share_export_not_supported">Berbagi gambar memerlukan Android 6.0 atau lebih baru</string>
     <string name="more_options">Opsi lainnya</string>
     <string name="remove_from_cache">Hapus dari cache</string>
     <string name="select">Pilih semua</string>
@@ -398,15 +390,12 @@
     <string name="auto_download_on_like_desc">Unduh lagu secara otomatis saat Anda menyukainya</string>
     <string name="swipe_sensitivity">Sensitivitas usap pemutar mini</string>
     <string name="storage_folder">Folder penyimpanan</string>
-    <string name="storage_folder_pick">Pilih folder</string>
     <string name="storage_location_sheet_title">Lokasi penyimpanan</string>
     <string name="storage_location_internal">Penyimpanan internal</string>
     <string name="storage_location_removable">Kartu SD</string>
     <string name="storage_location_removable_named">Kartu SD %s</string>
     <string name="storage_location_free">%s tersisa</string>
     <string name="storage_location_apply">Gunakan penyimpanan ini</string>
-    <string name="storage_migration_cache_progress">Memindahkan Cache...%1$d%%</string>
-    <string name="storage_migration_downloads_progress">Memindahkan Unduhan...%1$d%%</string>
     <string name="storage_migration_warning">Peringatan: Jangan menutup aplikasi atau mematikan perangkat Anda selama proses ini. Melakukannya dapat menyebabkan kehilangan data.</string>
     <string name="storage_folder_selected_restart">Folder penyimpanan disimpan. Aplikasi akan dimulai ulang dalam 3 detik.</string>
     <string name="storage_folder_invalid">Pilih folder yang valid.</string>
@@ -477,9 +466,7 @@
     <plurals name="seconds">
         <item quantity="other">%d detik</item>
     </plurals>
-    <string name="audio_crossfade_title">Crossfade</string>
     <string name="audio_crossfade_description">Memudar keluar lagu saat ini seiring lagu berikutnya memudar masuk.</string>
-    <string name="audio_crossfade_dialog_title">Durasi crossfade</string>
     <string name="audio_crossfade_seconds">%1$s dtk</string>
     <string name="crossfade_gapless_title">Lewati album tanpa jeda</string>
     <string name="crossfade_gapless_description">Jangan gunakan crossfade untuk lagu berurutan dari album yang sama.</string>
@@ -493,8 +480,6 @@
     <string name="settings_backup_restore_subtitle">Ekspor dan pulihkan data aplikasi pribadi Anda</string>
     <string name="settings_developer_options_title">Opsi Pengembang</string>
     <string name="settings_developer_options_subtitle">Fitur eksperimental dan debugging</string>
-    <string name="enable_leak_canary">Aktifkan LeakCanary</string>
-    <string name="enable_leak_canary_description">Mendeteksi kebocoran memori dan menampilkan laporan kebocoran saat aplikasi sedang berjalan.</string>
     <string name="settings_lyrics_subtitle">Penyedia lirik dan terjemahan</string>
     <string name="settings_content_subtitle">Bahasa, negara, dan rekomendasi default</string>
     <string name="settings_internet_subtitle">Proksi, DNS, dan perilaku pemutaran jaringan</string>
@@ -505,7 +490,6 @@
     <string name="settings_stats_title">Statistik Mendengarkan</string>
     <string name="settings_stats_subtitle">Lagu, artis, dan riwayat pemutaran teratas Anda</string>
     <string name="top_songs">Lagu Teratas</string>
-    <string name="top_albums">Album Teratas</string>
     <string name="year_in_music">Setahun di Musik</string>
     <string name="top_artists">Artis Teratas</string>
     <string name="share_summary">Bagikan Ringkasan</string>
@@ -705,7 +689,7 @@
     <string name="canvas_spotify">Spotify</string>
     <string name="canvas_spotify_desc">Menggunakan akun Spotify yang terhubung</string>
     <string name="canvas_source_all">Semua</string>
-    <string name="canvas_source_all_desc">Coba BetterLyrics, Apple Music, TIDAL, lalu Spotify</string>
+    <string name="canvas_source_all_desc">Coba modul, BetterLyrics, Apple Music, TIDAL, lalu Spotify</string>
     <string name="canvas_wifi_only">Gunakan Wi-Fi saja</string>
     <string name="canvas_wifi_only_desc">Matikan untuk mengizinkan data seluler. Kanvas yang diunduh tetap tersedia secara offline.</string>
     <string name="canvas_provider_health">Kesehatan penyedia</string>

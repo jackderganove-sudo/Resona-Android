@@ -121,3 +121,4 @@ core.*
 /android_resource_cleaner.py
 # Resona release signing (decoded from secrets in CI only)
 app/keystore/
+/module-providers

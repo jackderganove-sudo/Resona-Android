@@ -11,7 +11,10 @@ import android.content.Context
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.WorkerThread
+import androidx.datastore.preferences.core.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -20,15 +23,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import moe.rukamori.archivetune.constants.DataSyncIdKey
 import moe.rukamori.archivetune.innertube.PlaybackAuthState
+import moe.rukamori.archivetune.innertube.YouTube
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiException
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiFailureKind
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiNetworkConfiguration
 import moe.rukamori.archivetune.utils.YTPlayerUtils
+import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.potoken.BotGuardTokenGenerator
+import moe.rukamori.archivetune.utils.toPlaybackAuthState
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -89,6 +98,7 @@ class ResolveAudioStreamUseCase
         private val inFlight = mutableMapOf<InFlightKey, InFlightResolution>()
         private val sessionResetMutex = Mutex()
         private val sessionResetRequired = AtomicBoolean(false)
+        private val loginContextMutex = Mutex()
 
         suspend operator fun invoke(request: AudioStreamRequest): ResolvedAudioStream =
             resolve(request, ResolutionConsumer.PLAYBACK)
@@ -316,6 +326,25 @@ class ResolveAudioStreamUseCase
             cache.entries.removeIf { it.value.url == url }
         }
 
+        fun reportRejectedStream(url: String) {
+            val rejectedUrl = url.canonicalStreamUrl()
+            val rejectedEntry =
+                cache.entries.firstOrNull { it.value.url.canonicalStreamUrl() == rejectedUrl } ?: return
+            val rejected = rejectedEntry.value
+            synchronized(inFlightLock) {
+                cache.entries.removeIf { it.value.url.canonicalStreamUrl() == rejectedUrl }
+            }
+            if (rejected.source != StreamSource.YOUTUBEI) return
+            if (YTPlayerUtils.isExpiredOrNearExpiredStreamUrl(url)) return
+            if (rejectedEntry.key.network != playbackNetworkConfiguration(context)) return
+            val rejectedBinding = rejected.gvsPoTokenBinding ?: return
+            val rejectedGeneration = rejected.gvsPoTokenMinterGeneration ?: return
+            youtubeiRepository.reportRejectedGvsPoToken(rejectedGeneration, rejectedBinding)
+            synchronized(inFlightLock) {
+                cache.entries.removeIf { it.value.gvsPoTokenMinterGeneration == rejectedGeneration }
+            }
+        }
+
         fun invalidateSession() {
             sessionResetRequired.set(true)
             clear()
@@ -348,6 +377,7 @@ class ResolveAudioStreamUseCase
             sessionResetMutex.withLock {
                 if (sessionResetRequired.getAndSet(false)) {
                     try {
+                        YTPlayerUtils.resetAnonymousFallbackSession()
                         BotGuardTokenGenerator.invalidateAll()
                         youtubeiRepository.invalidateSessions()
                     } catch (failure: Throwable) {
@@ -363,11 +393,15 @@ class ResolveAudioStreamUseCase
                 val rejectedLogin = failure is YTPlayerUtils.InvalidPlaybackLoginContextException ||
                     failure is YoutubeiException && failure.kind == YoutubeiFailureKind.HTTP &&
                     failure.httpStatus in setOf(401, 403)
-                if (!request.authState.hasLoginCookie || !rejectedLogin) throw failure
+                val accountWithoutDirectStream =
+                    failure is YTPlayerUtils.BadStreamPlayerResponseException &&
+                        (failure.cause as? YoutubeiException)?.kind == YoutubeiFailureKind.NO_FORMAT
+                if (!request.authState.hasLoginCookie || !rejectedLogin && !accountWithoutDirectStream) throw failure
                 try {
                     resolveWithFallback(request.copy(authState = PlaybackAuthState.EMPTY), priority)
                 } catch (anonymousFailure: Exception) {
                     if (anonymousFailure is CancellationException) throw anonymousFailure
+                    YTPlayerUtils.resetAnonymousFallbackSession()
                     if (anonymousFailure is YTPlayerUtils.LoginRequiredForPlaybackException ||
                         anonymousFailure is YTPlayerUtils.BadStreamPlayerResponseException
                     ) {
@@ -448,12 +482,60 @@ class ResolveAudioStreamUseCase
             val resolvedAuthState =
                 YTPlayerUtils.ensureYoutubeiPoTokensForPlayback(
                     videoId = request.mediaId,
-                    authState = request.authState,
+                    authState = restoreLoginContext(request),
                 )
             return youtubeiRepository.resolve(
                 request = request.copy(authState = resolvedAuthState),
                 priority = priority,
             )
+        }
+
+        private suspend fun restoreLoginContext(request: AudioStreamRequest): PlaybackAuthState {
+            val authState = request.authState
+            if (!authState.hasLoginCookie || authState.hasPlaybackLoginContext) return authState
+            val dataSyncId =
+                loginContextMutex.withLock {
+                    context.dataStore.data
+                        .first()
+                        .toPlaybackAuthState()
+                        .takeIf { it.cookie == authState.cookie }
+                        ?.dataSyncId
+                        ?: fetchLoginContext(request)
+                }
+            Timber.tag(TAG).i("Restored the account session for %s before stream resolution", request.mediaId)
+            return authState.copy(dataSyncId = dataSyncId).normalized()
+        }
+
+        private suspend fun fetchLoginContext(request: AudioStreamRequest): String {
+            val authState = request.authState
+            val targetUrl = "https://music.youtube.com/watch?v=${request.mediaId}"
+            if (YouTube.currentPlaybackAuthState().cookie != authState.cookie) {
+                throw YTPlayerUtils.InvalidPlaybackLoginContextException(
+                    videoId = request.mediaId,
+                    targetUrl = targetUrl,
+                    cause = IllegalStateException("YouTube account session is missing"),
+                )
+            }
+            val dataSyncId =
+                YouTube.accountDataSyncId().getOrElse { failure ->
+                    if (failure is CancellationException) throw failure
+                    val sessionRejected =
+                        failure is ClientRequestException ||
+                            failure is IllegalStateException && failure !is ResponseException
+                    if (!sessionRejected) throw failure
+                    throw YTPlayerUtils.InvalidPlaybackLoginContextException(
+                        videoId = request.mediaId,
+                        targetUrl = targetUrl,
+                        cause = failure,
+                    )
+                }
+            context.dataStore.edit { preferences ->
+                val persisted = preferences.toPlaybackAuthState()
+                if (persisted.cookie == authState.cookie && persisted.dataSyncId == null) {
+                    preferences[DataSyncIdKey] = dataSyncId
+                }
+            }
+            return dataSyncId
         }
 
         private fun AudioStreamRequest.resolutionPriority(
@@ -526,6 +608,8 @@ class ResolveAudioStreamUseCase
 
         private fun isFresh(stream: ResolvedAudioStream): Boolean =
             stream.expiresAtMs > System.currentTimeMillis() + STREAM_EXPIRY_SAFETY_MS
+
+        private fun String.canonicalStreamUrl(): String = toHttpUrlOrNull()?.toString() ?: this
 
         private companion object {
             const val TAG = "AudioStreamResolver"

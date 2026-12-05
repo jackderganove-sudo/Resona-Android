@@ -155,9 +155,7 @@
     <string name="playlist_private_desc">No tienes acceso a esta lista de reproducción.</string>
     <string name="empty_playlist">Lista de reproducción vacía</string>
     <string name="empty_playlist_desc">Esta lista de reproducción no contiene canciones</string>
-    <string name="audio_crossfade_title">Fundido cruzado</string>
     <string name="audio_crossfade_description">Transición fluida entre canciones mediante efectos de desvanecimiento.</string>
-    <string name="audio_crossfade_dialog_title">Duración del fundido cruzado</string>
     <string name="remote_history">Remoto</string>
     <string name="show_tags_in_library_desc">Mostrar el filtro de etiquetas en la pestaña de la biblioteca</string>
     <string name="canvas_cache">Cache del Canvas</string>
@@ -201,8 +199,6 @@
     <string name="music_recognition_processing">Procesando…</string>
     <string name="music_recognition_listen_again">Volver a escuchar</string>
     <string name="music_recognition_no_match">Sin resultados</string>
-    <string name="music_recognition_signature_failed">No se ha podido generar una firma</string>
-    <string name="music_recognition_recognition_failed">Error en el reconocimiento</string>
     <string name="music_recognition_open_shazam">Abrir Shazam</string>
     <string name="music_recognition_lyrics_preview">Vista previa de la letra</string>
     <string name="music_recognition_permission_title">Permiso de micrófono</string>
@@ -232,7 +228,6 @@
     <string name="lyrics_share_show_cover">Mostrar portada del álbum</string>
     <string name="lyrics_share_show_cover_desc">Incluye la imagen en el encabezado de la imagen exportada.</string>
     <string name="lyrics_share_export_failed">Error al crear la imagen: %1$s</string>
-    <string name="lyrics_share_export_not_supported">Para compartir imágenes se requiere Android 6.0 o superior</string>
     <string name="lyrics_sync_offset">Desfase de sincronización de la letra</string>
     <string name="audio_crossfade_seconds">%1$s seg</string>
     <string name="crossfade_gapless_title">Reproducción continua</string>
@@ -452,15 +447,12 @@
     <string name="player_design_v9">Versión extendida</string>
     <string name="aod_shape_arch">Arco</string>
     <string name="storage_folder">Carpeta de almacenamiento</string>
-    <string name="storage_folder_pick">Seleccionar carpeta</string>
     <string name="storage_location_sheet_title">Ubicación del almacenamiento</string>
     <string name="storage_location_internal">Almacenamiento interno</string>
     <string name="storage_location_removable">Tarjeta Sd</string>
     <string name="storage_location_removable_named">Tarjeta SD %s</string>
     <string name="storage_location_free">%s libre</string>
     <string name="storage_location_apply">Utilice este almacenamiento</string>
-    <string name="storage_migration_cache_progress">Moviendo caché... %1$d %%</string>
-    <string name="storage_migration_downloads_progress">Moviendo las descargas…%1$d %%</string>
     <string name="storage_migration_warning">Advertencia: No cierre la aplicación ni apague el dispositivo durante este proceso. Si lo hace, podría perder datos.</string>
     <string name="storage_folder_selected_restart">Carpeta de almacenamiento guardada. La aplicación se reiniciará en 3 segundos.</string>
     <string name="storage_folder_invalid">Seleccione una carpeta válida.</string>
@@ -468,7 +460,6 @@
     <string name="storage_folder_not_writable">Resona no puede escribir archivos de caché en esta carpeta.</string>
     <string name="storage_cache_cleared">Caché vaciada.</string>
     <string name="storage_cache_clear_failed">No se pudo borrar la caché. Compruebe el acceso a la tarjeta SD.</string>
-    <string name="storage_size_ratio">%1$s / %2$s</string>
     <string name="android_auto_suggested_songs">Canciones sugeridas</string>
     <string name="android_auto_mixes_and_radios">Mezclas y radios</string>
     <string name="android_auto_sort_playlist">Ordenar lista de reproducción</string>
@@ -541,7 +532,6 @@
     <string name="music_recognition_notification_status_processing">PROCESANDO</string>
     <string name="music_recognition_notification_status_result">RESULTADO</string>
     <string name="music_recognition_notification_listening_title">Escuchar música</string>
-    <string name="music_recognition_notification_listening_text">Capturando el audio que se reproduce en este dispositivo</string>
     <string name="music_recognition_notification_processing_title">Procesando el audio</string>
     <string name="music_recognition_notification_processing_text">La coincidencia de la huella digital de audio</string>
     <string name="music_recognition_notification_artist">Artista: %1$s</string>
@@ -550,10 +540,7 @@
     <string name="music_recognition_notification_release">Publicado: %1$s</string>
     <string name="music_recognition_notification_label">Etiqueta: %1$s</string>
     <string name="music_recognition_notification_isrc">ISRC: %1$s</string>
-    <string name="music_recognition_notification_no_match_title">No se encontró ninguna canción</string>
     <string name="music_recognition_notification_no_match_text">Deja que la música suene con claridad y vuelve a intentar el reconocimiento.</string>
-    <string name="music_recognition_notification_recording_failed_title">No se pudo capturar el audio del dispositivo</string>
-    <string name="music_recognition_notification_recording_failed_text">Es posible que la aplicación que se está reproduciendo esté bloqueando la captura de audio, o que la reproducción se haya detenido.</string>
     <string name="music_recognition_notification_signature_failed_text">La grabación de audio no contenía suficiente música como para permitir la identificación.</string>
     <string name="music_recognition_notification_recognition_failed_text">El servicio de reconocimiento no pudo identificar este audio. Inténtelo de nuevo en breve.</string>
     <string name="show_lyrics_player_controls">Mostrar controles del reproductor</string>
@@ -564,7 +551,6 @@
     <string name="storage_cache_clear_warning">Mantén Resona abierto mientras se eliminan los archivos de caché.</string>
     <string name="history_duration_desc">Tiempo mínimo de reproducción para que una canción se considere escuchada</string>
     <string name="history_duration_seconds">%1$s s</string>
-    <string name="top_albums">Mejores álbumes</string>
     <string name="stats_top_songs">Mejores canciones</string>
     <string name="stats_show_all_songs">Mostrar todas las canciones %1$d</string>
     <string name="stats_show_top_songs">Mostrar los 5 primeros puestos</string>

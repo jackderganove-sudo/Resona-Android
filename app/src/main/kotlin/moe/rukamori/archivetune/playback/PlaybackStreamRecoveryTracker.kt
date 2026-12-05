@@ -28,7 +28,8 @@ internal class PlaybackStreamRecoveryTracker(private val maxAttempts: Int = MAX_
     }
 
     fun onPlaybackRecovered(mediaId: String?) {
-        if (mediaId != null && attemptedMediaId == mediaId) {
+        if (mediaId == null) return
+        if (attemptedMediaId == mediaId) {
             attemptedMediaId = null
             attempts = 0
         }

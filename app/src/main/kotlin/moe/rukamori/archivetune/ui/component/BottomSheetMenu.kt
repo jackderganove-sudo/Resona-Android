@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import moe.rukamori.archivetune.ui.utils.LocalIsTvDevice
 
 val LocalMenuState = compositionLocalOf { MenuState() }
 
@@ -77,13 +77,14 @@ fun BottomSheetMenu(
     // Resona: menus are glass (round 11 D2) — the app behind is blurred on Android 12+.
     val windowBlur = moe.rukamori.archivetune.resona.rememberCrossWindowBlur()
     val sheetColor = background.takeOrElse { moe.rukamori.archivetune.resona.resonaSheetColor(windowBlur) }
+    val isTvDevice = LocalIsTvDevice.current
 
     state.dialogContent?.invoke()
 
     if (state.isVisible) {
-        ModalBottomSheet(
+        BackAwareModalBottomSheet(
             onDismissRequest = {
-                focusManager.clearFocus()
+                if (!isTvDevice) focusManager.clearFocus()
                 state.isVisible = false
             },
             containerColor = sheetColor,

@@ -193,9 +193,7 @@
     <string name="clear_canvas_cache_dialog">Êtes-vous sûr de vouloir effacer tout le contenu mis en cache ?</string>
     <string name="playlist_private_title">Cette playlist était privée</string>
     <string name="playlist_private_desc">Vous n\'avez pas accès à cette playlist.</string>
-    <string name="audio_crossfade_title">Fondu enchaîné</string>
     <string name="audio_crossfade_description">Assurez une transition fluide entre les titres en atténuant progressivement la fin de chaque titre.</string>
-    <string name="audio_crossfade_dialog_title">Durée du fondu enchaîné</string>
     <string name="show_home_category_chips_desc">Afficher les icônes de filtrage par catégorie sur l\'écran d\'accueil</string>
     <string name="show_home_category_chips">Afficher les icônes de catégorie d\'accueil</string>
     <string name="player_design_v6">Expressif</string>
@@ -208,8 +206,6 @@
     <string name="music_recognition_processing">Traitement…</string>
     <string name="music_recognition_listen_again">Réécouter</string>
     <string name="music_recognition_no_match">Aucun résultat trouvé</string>
-    <string name="music_recognition_signature_failed">Impossible de générer une signature</string>
-    <string name="music_recognition_recognition_failed">Échec de la reconnaissance</string>
     <string name="music_recognition_open_shazam">Ouvrir Shazam</string>
     <string name="music_recognition_lyrics_preview">Aperçu des paroles</string>
     <string name="music_recognition_permission_title">Autorisation d\'utilisation du microphone</string>
@@ -232,7 +228,6 @@
     <string name="lyrics_share_show_cover">Afficher la pochette de l\'album</string>
     <string name="lyrics_share_show_cover_desc">Intégrez l\'illustration dans l\'en-tête de l\'image exportée.</string>
     <string name="lyrics_share_export_failed">Échec de la création de l\'image : %1$s</string>
-    <string name="lyrics_share_export_not_supported">Le partage d\'images nécessite Android 6.0 ou une version plus récente</string>
     <string name="lyrics_sync_offset">Décalage de la synchronisation des paroles</string>
     <string name="audio_crossfade_seconds">%1$s s</string>
     <string name="crossfade_gapless_title">Fondu enchaîné sans interruption</string>
@@ -355,7 +350,6 @@
     <string name="aod_shape_pentagon">Pentagone</string>
     <string name="news_no_results_title">Aucun article correspondant</string>
     <string name="about_archive_tune_team">L\'équipe</string>
-    <string name="storage_migration_cache_progress">Transfert du cache... %1$d%%</string>
     <string name="ai_api_testing">Test de connexion…</string>
     <string name="aod_customize_horizontal_padding">Remplissage horizontal</string>
     <string name="local_songs_scan_included_folders_empty">Tous les dossiers sont inclus.</string>
@@ -476,7 +470,6 @@
     <string name="lyrics_share_style_vivid_glow">Éclat éclatant</string>
     <string name="ai_api_status_success">API prête</string>
     <string name="aod_shape_pill">Comprimé</string>
-    <string name="storage_size_ratio">%1$s / %2$s</string>
     <string name="login_success">Connexion réussie</string>
     <string name="aod_shape_slanted">Incliné</string>
     <string name="settings_behavior_subtitle">Historique, paramètres par défaut et paramètres de confidentialité</string>
@@ -506,7 +499,6 @@
     <string name="mini_player_background_style">Style d\'arrière-plan du mini-lecteur</string>
     <string name="settings_account_subtitle">Se connecter et gérer la synchronisation du compte</string>
     <string name="aod_shape_soft_burst">Explosion douce</string>
-    <string name="storage_folder_pick">Choisissez un dossier</string>
     <string name="ai_model_search">Modèles de recherche</string>
     <string name="force_sync_on_switch_account_desc">Resynchroniser les playlists, les titres favoris, les artistes et les albums du compte sélectionné après le changement de compte</string>
     <string name="spotify_no_tracks">Aucun titre Spotify trouvé.</string>
@@ -526,7 +518,6 @@
     <string name="settings_backup_restore_subtitle">Exporter et récupérer les données personnelles de vos applications</string>
     <string name="aod_customize_show_album">Afficher l\'album</string>
     <string name="aod_customize_show_exit_button">Afficher le bouton « Quitter »</string>
-    <string name="storage_migration_downloads_progress">Transfert des téléchargements... %1$d%%</string>
     <string name="aod_customize_content_position">Position du contenu</string>
     <string name="suggestions">Suggestions</string>
     <string name="restore_missing_content">L\'archive de sauvegarde ne contient aucune donnée pouvant être restaurée.</string>
@@ -544,7 +535,6 @@
     <string name="storage_cache_clear_warning">Laissez Resona ouvert pendant la suppression des fichiers de cache.</string>
     <string name="history_duration_desc">Durée minimale d\'écoute pour qu\'un morceau soit considéré comme écouté</string>
     <string name="history_duration_seconds">%1$s s</string>
-    <string name="top_albums">Meilleurs Albums</string>
     <string name="theme_import_failed_title">Impossible d\'importer le thème</string>
     <string name="theme_applied">Thème appliqué</string>
     <string name="theme_export_success">Thème exporté</string>
@@ -564,7 +554,6 @@
     <string name="music_recognition_notification_status_processing">TRAITEMENT</string>
     <string name="music_recognition_notification_status_result">RÉSULTAT</string>
     <string name="music_recognition_notification_listening_title">Écoute de la musique</string>
-    <string name="music_recognition_notification_listening_text">Enregistrer le son diffusé sur cet appareil</string>
     <string name="music_recognition_notification_processing_title">Traitement audio</string>
     <string name="music_recognition_notification_processing_text">Comparaison de l\'empreinte audio enregistrée</string>
     <string name="music_recognition_notification_artist">Artiste : %1$s</string>
@@ -573,13 +562,9 @@
     <string name="music_recognition_notification_release">Date de sortie : %1$s</string>
     <string name="music_recognition_notification_label">Label : %1$s</string>
     <string name="music_recognition_notification_isrc">ISRC : %1$s</string>
-    <string name="music_recognition_notification_no_match_title">Aucun titre trouvé</string>
     <string name="music_recognition_notification_no_match_text">Continuez à diffuser la musique clairement, puis réessayez la reconnaissance.</string>
-    <string name="music_recognition_notification_recording_failed_title">Impossible de capturer le son de l\'appareil</string>
-    <string name="music_recognition_notification_recording_failed_text">Il se peut que l\'application de lecture bloque la capture audio ou que la lecture se soit arrêtée.</string>
     <string name="music_recognition_notification_signature_failed_text">L\'enregistrement audio ne contenait pas suffisamment de musique pour permettre une identification.</string>
     <string name="music_recognition_notification_recognition_failed_text">Le service de reconnaissance n\'a pas pu identifier cet enregistrement audio. Veuillez réessayer dans quelques instants.</string>
-    <string name="show_lyrics_player_controls">Afficher les commandes du lecteur</string>
     <string name="stats_top_songs">Meilleurs Titres</string>
     <string name="stats_show_all_songs">Afficher les %1$d titres</string>
     <string name="stats_show_top_songs">Afficher les 5 meilleurs</string>

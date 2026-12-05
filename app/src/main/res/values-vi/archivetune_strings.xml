@@ -187,16 +187,12 @@
     <string name="clear_canvas_cache_dialog">Bạn có chắc muốn xóa tất cả bộ đệm canvas?</string>
     <string name="playlist_private_title">Danh sách phát này ở chế độ riêng tư</string>
     <string name="playlist_private_desc">Bạn không có quyền truy cập danh sách phát này.</string>
-    <string name="audio_crossfade_title">Chuyển tiếp mượt mà</string>
     <string name="audio_crossfade_description">Âm lượng của bài hát hiện tại sẽ giảm dần khi bài hát tiếp theo dần to lên.</string>
-    <string name="audio_crossfade_dialog_title">Thời lượng chuyển tiếp mượt mà</string>
     <string name="music_recognition_tap_to_listen">Chạm để nghe</string>
     <string name="music_recognition_listening">Đang nghe…</string>
     <string name="music_recognition_processing">Đang xử lý…</string>
     <string name="music_recognition_listen_again">Nghe lại</string>
     <string name="music_recognition_no_match">Không tìm thấy kết quả phù hợp</string>
-    <string name="music_recognition_signature_failed">Không thể tạo chữ ký</string>
-    <string name="music_recognition_recognition_failed">Nhận dạng thất bại</string>
     <string name="music_recognition_open_shazam">Mở Shazam</string>
     <string name="music_recognition_lyrics_preview">Xem trước lời bài hát</string>
     <string name="music_recognition_permission_title">Quyền sử dụng micrô</string>
@@ -226,7 +222,6 @@
     <string name="lyrics_share_show_cover">Hiển thị bìa album</string>
     <string name="lyrics_share_show_cover_desc">Bao gồm tác phẩm nghệ thuật ở phần đầu của ảnh xuất.</string>
     <string name="lyrics_share_export_failed">Không thể tạo ảnh: %1$s</string>
-    <string name="lyrics_share_export_not_supported">Chia sẻ ảnh yêu cầu Android 6.0 trở lên</string>
     <string name="lyrics_sync_offset">Độ trễ đồng bộ lời bài hát</string>
     <string name="audio_crossfade_seconds">%1$s giây</string>
     <string name="crossfade_gapless_title">Tắt cho album phát liền mạch</string>
@@ -399,8 +394,6 @@
     <string name="settings_backup_restore_subtitle">Xuất và khôi phục dữ liệu cá nhân</string>
     <string name="settings_developer_options_title">Tùy chọn nhà phát triển</string>
     <string name="settings_developer_options_subtitle">Tính năng thử nghiệm và gỡ lỗi</string>
-    <string name="enable_leak_canary">Bật LeakCanary</string>
-    <string name="enable_leak_canary_description">Phát hiện rò rỉ bộ nhớ và hiển thị báo cáo. Hãy khởi động lại ứng dụng sau khi thay đổi tùy chọn này.</string>
     <string name="settings_lyrics_subtitle">Nhà cung cấp lời bài hát và dịch thuật</string>
     <string name="settings_content_subtitle">Ngôn ngữ, quốc gia và mặc định đề xuất</string>
     <string name="settings_internet_subtitle">Proxy, DNS và hành vi phát mạng</string>
@@ -424,15 +417,12 @@
     <string name="ep">EP</string>
     <string name="no_releases_found">Không tìm thấy phát hành</string>
     <string name="storage_folder">Thư mục lưu trữ</string>
-    <string name="storage_folder_pick">Chọn thư mục</string>
     <string name="storage_location_sheet_title">Vị trí lưu trữ</string>
     <string name="storage_location_internal">Bộ nhớ trong</string>
     <string name="storage_location_removable">Thẻ SD</string>
     <string name="storage_location_removable_named">Thẻ SD %s</string>
     <string name="storage_location_free">Còn trống %s</string>
     <string name="storage_location_apply">Sử dụng vị trí này</string>
-    <string name="storage_migration_cache_progress">Đang di chuyển bộ đệm...%1$d%%</string>
-    <string name="storage_migration_downloads_progress">Đang di chuyển tải xuống...%1$d%%</string>
     <string name="storage_migration_warning">Cảnh báo: Không đóng ứng dụng hoặc tắt thiết bị trong quá trình này. Điều đó có thể gây mất dữ liệu.</string>
     <string name="storage_folder_selected_restart">Đã lưu thư mục lưu trữ. Ứng dụng sẽ khởi động lại sau 3 giây.</string>
     <string name="storage_folder_invalid">Chọn thư mục hợp lệ.</string>
@@ -538,7 +528,6 @@
     <string name="theme_export_success">Đã xuất chủ đề</string>
     <string name="theme_export_failed">Xuất thất bại</string>
     <string name="theme_import_failed_title">Không thể nhập giao diện</string>
-    <string name="top_albums">Album hàng đầu</string>
     <string name="about_position_developers">Nhà phát triển | Nhóm</string>
     <string name="about_position_yuki">dummy reze | Quản trị</string>
     <string name="music_recognition_settings">Cài đặt nhận dạng nhạc</string>
@@ -551,7 +540,6 @@
     <string name="music_recognition_notification_status_processing">ĐANG XỬ LÝ</string>
     <string name="music_recognition_notification_status_result">KẾT QUẢ</string>
     <string name="music_recognition_notification_listening_title">Đang nghe nhạc</string>
-    <string name="music_recognition_notification_listening_text">Đang thu âm thanh phát trên thiết bị này</string>
     <string name="music_recognition_notification_processing_title">Đang xử lý âm thanh</string>
     <string name="music_recognition_notification_processing_text">Đang so khớp dấu vân tay âm thanh đã thu</string>
     <string name="music_recognition_notification_artist">Nghệ sĩ: %1$s</string>
@@ -560,10 +548,7 @@
     <string name="music_recognition_notification_release">Phát hành: %1$s</string>
     <string name="music_recognition_notification_label">Hãng đĩa: %1$s</string>
     <string name="music_recognition_notification_isrc">ISRC: %1$s</string>
-    <string name="music_recognition_notification_no_match_title">Không tìm thấy bài hát</string>
     <string name="music_recognition_notification_no_match_text">Hãy để nhạc phát rõ hơn, sau đó thử nhận dạng lại.</string>
-    <string name="music_recognition_notification_recording_failed_title">Không thể thu âm thanh thiết bị</string>
-    <string name="music_recognition_notification_recording_failed_text">Ứng dụng phát nhạc có thể chặn thu âm hoặc phát lại đã dừng.</string>
     <string name="music_recognition_notification_signature_failed_text">Âm thanh thu được không chứa đủ nhạc để nhận dạng.</string>
     <string name="music_recognition_notification_recognition_failed_text">Dịch vụ nhận dạng không thể xác định âm thanh này. Hãy thử lại sau.</string>
     <string name="aod_customize_mode_enabled">Bật chế độ AOD</string>

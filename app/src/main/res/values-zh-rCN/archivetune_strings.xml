@@ -194,16 +194,12 @@
     <string name="playlist_private_desc">你没有权限查看此歌单</string>
     <string name="empty_album">空专辑</string>
     <string name="empty_album_desc">此专辑暂无歌曲</string>
-    <string name="audio_crossfade_title">淡入淡出切换</string>
     <string name="audio_crossfade_description">在歌曲之间实现平滑过渡，每首曲目结束时自动淡出</string>
-    <string name="audio_crossfade_dialog_title">平滑过渡时间</string>
     <string name="music_recognition_tap_to_listen">点击聆听</string>
     <string name="music_recognition_listening">聆听中…</string>
     <string name="music_recognition_processing">处理中…</string>
     <string name="music_recognition_listen_again">再听一次</string>
     <string name="music_recognition_no_match">未找到相关歌曲</string>
-    <string name="music_recognition_signature_failed">无法解析音频信息</string>
-    <string name="music_recognition_recognition_failed">没能听出这首歌</string>
     <string name="music_recognition_open_shazam">打开 Shazam</string>
     <string name="music_recognition_lyrics_preview">歌词预览</string>
     <string name="music_recognition_error">好像出了点问题</string>
@@ -233,7 +229,6 @@
     <string name="music_recognition_notification_status_processing">正在分析</string>
     <string name="music_recognition_notification_status_result">识别结果</string>
     <string name="music_recognition_notification_listening_title">正在聆听环境音乐</string>
-    <string name="music_recognition_notification_listening_text">正在捕获此设备上播放的音频</string>
     <string name="music_recognition_notification_processing_title">正在处理音频</string>
     <string name="music_recognition_notification_processing_text">正在比对捕获的音频声纹特征</string>
     <string name="music_recognition_notification_artist">艺人：%1$s</string>
@@ -242,10 +237,7 @@
     <string name="music_recognition_notification_release">发行时间：%1$s</string>
     <string name="music_recognition_notification_label">唱片公司：%1$s</string>
     <string name="music_recognition_notification_isrc">ISRC 编码：%1$s</string>
-    <string name="music_recognition_notification_no_match_title">未找到匹配歌曲</string>
     <string name="music_recognition_notification_no_match_text">请保持音乐清晰播放，然后重新尝试识别</string>
-    <string name="music_recognition_notification_recording_failed_title">无法捕获设备音频</string>
-    <string name="music_recognition_notification_recording_failed_text">当前播放的应用可能阻止了音频捕获，或播放已停止</string>
     <string name="music_recognition_notification_signature_failed_text">捕获的音频太短或音乐特征不足，无法识别</string>
     <string name="music_recognition_notification_recognition_failed_text">识别服务未能识别此音频，请稍后重试</string>
     <string name="music_recognition_history">识别历史</string>
@@ -381,7 +373,6 @@
     <string name="lyrics_share_layout_story">动态比例</string>
     <string name="lyrics_share_background_blur">背景模糊</string>
     <string name="lyrics_share_background_blur_value">%1$d px</string>
-    <string name="show_lyrics_player_controls">显示播放控制按钮</string>
     <string name="lyrics_share_background_dim">背景暗化</string>
     <string name="lyrics_share_show_cover">显示专辑封面</string>
     <string name="lyrics_share_show_cover_desc">在导出的图片顶部包含专辑封面</string>
@@ -392,7 +383,6 @@
     <string name="lyrics_share_style_deep_blur">深度模糊</string>
     <string name="lyrics_share_style_vivid_glow">绚丽光晕</string>
     <string name="lyrics_share_export_failed">生成图片失败：%1$s</string>
-    <string name="lyrics_share_export_not_supported">图片分享功能需要 Android 6.0 或更高版本</string>
     <string name="block_artist">屏蔽该艺人</string>
     <string name="unblock_artist">解除屏蔽该艺人</string>
     <string name="lyrics_background_style">歌词背景样式</string>
@@ -410,15 +400,12 @@
     <string name="force_sync_on_switch_account_desc">切换账号后，自动重新同步该账号下的歌单、喜欢歌曲、艺人及专辑</string>
     <string name="dont_show">不显示</string>
     <string name="storage_folder">存储文件夹</string>
-    <string name="storage_folder_pick">选择文件夹</string>
     <string name="storage_location_sheet_title">存储位置</string>
     <string name="storage_location_internal">内部存储空间</string>
     <string name="storage_location_removable">SD 卡</string>
     <string name="storage_location_removable_named">SD 卡%s</string>
     <string name="storage_location_free">%s可用</string>
     <string name="storage_location_apply">使用此存储位置</string>
-    <string name="storage_migration_cache_progress">简体中文正在迁移缓存…%1$d%%</string>
-    <string name="storage_migration_downloads_progress">简体中文正在迁移下载文件…%1$d%%</string>
     <string name="storage_migration_warning">警告：在此过程中请勿关闭应用或关机，否则可能导致数据丢失</string>
     <string name="storage_folder_selected_restart">存储文件夹已保存，应用将在 3 秒内自动重启</string>
     <string name="storage_folder_invalid">请选择有效的文件夹</string>
@@ -470,7 +457,6 @@
     <string name="settings_stats_title">听歌统计</string>
     <string name="settings_stats_subtitle">你的最爱歌曲、最爱艺人及播放历史</string>
     <string name="top_songs">最常听歌曲</string>
-    <string name="top_albums">最常听专辑</string>
     <string name="year_in_music_top_track">你的年度首选单曲</string>
     <string name="year_in_music_empty_title">暂无足够的回顾数据</string>
     <string name="year_in_music_empty_subtitle">在 %d 年内收听更多音乐，你的年度回顾就会显示在此处</string>

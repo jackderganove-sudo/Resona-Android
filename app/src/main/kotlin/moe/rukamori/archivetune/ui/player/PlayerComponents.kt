@@ -57,7 +57,6 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +77,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -116,8 +116,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.MaterialShapes
 import kotlin.math.abs
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -159,6 +157,8 @@ import moe.rukamori.archivetune.ui.component.BottomSheetPageState
 import moe.rukamori.archivetune.ui.component.BottomSheetState
 import moe.rukamori.archivetune.ui.component.MenuState
 import moe.rukamori.archivetune.ui.component.PlayerSliderTrack
+import moe.rukamori.archivetune.ui.component.PlayerWavySliderThumb
+import moe.rukamori.archivetune.ui.component.PlayerWavySliderTrack
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
 import moe.rukamori.archivetune.ui.component.ResizableIconButton
 import moe.rukamori.archivetune.ui.menu.PlayerMenu
@@ -166,6 +166,7 @@ import moe.rukamori.archivetune.ui.theme.PlayerBackgroundColorUtils
 import moe.rukamori.archivetune.ui.theme.PlayerSliderColors
 import moe.rukamori.archivetune.ui.utils.ShowMediaInfo
 import moe.rukamori.archivetune.ui.utils.highRes
+import moe.rukamori.archivetune.ui.utils.tvFocusIndicationOrNull
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -265,7 +266,7 @@ fun PlayerTitleSection(
                     .basicMarquee()
                     .combinedClickable(
                         enabled = true,
-                        indication = null,
+                        indication = tvFocusIndicationOrNull(),
                         interactionSource = remember { MutableInteractionSource() },
                         onClick = actions.onTitleClick,
                         onLongClick = actions.onCopyTitle,
@@ -744,7 +745,7 @@ fun PlayerTopActions(
             }
         }
 
-        PlayerDesignStyle.V7, PlayerDesignStyle.V8, PlayerDesignStyle.V9, PlayerDesignStyle.V10 -> {
+        PlayerDesignStyle.V7, PlayerDesignStyle.V8, PlayerDesignStyle.V9, PlayerDesignStyle.V10, PlayerDesignStyle.V11 -> {
             Unit
         }
     }
@@ -802,6 +803,8 @@ fun StyledPlaybackSlider(
         }
 
         SliderStyle.Wavy -> {
+            val colors = PlayerSliderColors.wavySliderColors(activeColor)
+            val interactionSource = remember { MutableInteractionSource() }
             val sliderState =
                 rememberControlledSliderState(
                     value = value,
@@ -814,13 +817,15 @@ fun StyledPlaybackSlider(
                     onValueChange(updated)
                 },
                 onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.wavySliderColors(activeColor),
+                colors = colors,
+                interactionSource = interactionSource,
                 thumb = { Spacer(modifier = Modifier.size(0.dp)) },
-                track = { sliderState ->
-                    PlayerSliderTrack(
-                        sliderState = sliderState,
-                        colors = PlayerSliderColors.wavySliderColors(activeColor),
-                        trackHeight = if (isPlaying) 6.dp else 3.dp,
+                track = { state ->
+                    PlayerWavySliderTrack(
+                        sliderState = state,
+                        interactionSource = interactionSource,
+                        isPlaying = isPlaying,
+                        colors = colors,
                     )
                 },
                 modifier = modifier,
@@ -854,6 +859,8 @@ fun StyledPlaybackSlider(
         }
 
         SliderStyle.Circular -> {
+            val colors = PlayerSliderColors.circularSliderColors(activeColor)
+            val interactionSource = remember { MutableInteractionSource() }
             val sliderState =
                 rememberControlledSliderState(
                     value = value,
@@ -866,7 +873,21 @@ fun StyledPlaybackSlider(
                     onValueChange(updated)
                 },
                 onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.circularSliderColors(activeColor),
+                colors = colors,
+                interactionSource = interactionSource,
+                thumb = {
+                    PlayerWavySliderThumb(
+                        colors = colors,
+                    )
+                },
+                track = { state ->
+                    PlayerWavySliderTrack(
+                        sliderState = state,
+                        interactionSource = interactionSource,
+                        isPlaying = isPlaying,
+                        colors = colors,
+                    )
+                },
                 modifier = modifier,
             )
         }
@@ -1829,7 +1850,7 @@ fun PlayerPlaybackControls(
             }
         }
 
-        PlayerDesignStyle.V7, PlayerDesignStyle.V8, PlayerDesignStyle.V9, PlayerDesignStyle.V10 -> {
+        PlayerDesignStyle.V7, PlayerDesignStyle.V8, PlayerDesignStyle.V9, PlayerDesignStyle.V10, PlayerDesignStyle.V11 -> {
             Unit
         }
     }
@@ -2030,7 +2051,8 @@ fun V8PlayerControlsContent(
     sliderPosition: Long?,
     position: Long,
     duration: Long,
-    volume: Float,
+    volumeProvider: () -> Float,
+    isVolumeDraggingProvider: () -> Boolean = { false },
     showVolumeBar: Boolean,
     currentFormat: FormatEntity?,
     playerConnection: PlayerConnection,
@@ -2041,6 +2063,7 @@ fun V8PlayerControlsContent(
     onSliderValueChange: (Long) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit = {},
     modifier: Modifier = Modifier,
     landscape: Boolean = false,
 ) {
@@ -2171,10 +2194,12 @@ fun V8PlayerControlsContent(
                 Spacer(Modifier.height(transportToVolumeGap))
 
                 V8VolumeControls(
-                    volume = volume,
+                    volumeProvider = volumeProvider,
+                    isVolumeDraggingProvider = isVolumeDraggingProvider,
                     foreground = foreground,
                     secondaryForeground = secondaryForeground,
                     onVolumeChange = onVolumeChange,
+                    onVolumeChangeFinished = onVolumeChangeFinished,
                 )
             }
         }
@@ -2194,7 +2219,8 @@ fun V8PlayerContent(
     sliderPosition: Long?,
     position: Long,
     duration: Long,
-    volume: Float,
+    volumeProvider: () -> Float,
+    isVolumeDraggingProvider: () -> Boolean = { false },
     showVolumeBar: Boolean,
     playerConnection: PlayerConnection,
     navController: NavController,
@@ -2208,6 +2234,7 @@ fun V8PlayerContent(
     onSliderValueChange: (Long) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit = {},
     modifier: Modifier = Modifier,
     landscape: Boolean = false,
 ) {
@@ -2261,7 +2288,8 @@ fun V8PlayerContent(
             sliderPosition = sliderPosition,
             position = position,
             duration = duration,
-            volume = volume,
+            volumeProvider = volumeProvider,
+            isVolumeDraggingProvider = isVolumeDraggingProvider,
             showVolumeBar = showVolumeBar,
             currentFormat = currentFormat,
             foreground = foreground,
@@ -2283,6 +2311,7 @@ fun V8PlayerContent(
             onSliderValueChange = onSliderValueChange,
             onSliderValueChangeFinished = onSliderValueChangeFinished,
             onVolumeChange = onVolumeChange,
+            onVolumeChangeFinished = onVolumeChangeFinished,
             modifier = modifier,
         )
     } else {
@@ -2303,7 +2332,8 @@ fun V8PlayerContent(
             sliderPosition = sliderPosition,
             position = position,
             duration = duration,
-            volume = volume,
+            volumeProvider = volumeProvider,
+            isVolumeDraggingProvider = isVolumeDraggingProvider,
             showVolumeBar = showVolumeBar,
             currentFormat = currentFormat,
             foreground = foreground,
@@ -2325,6 +2355,7 @@ fun V8PlayerContent(
             onSliderValueChange = onSliderValueChange,
             onSliderValueChangeFinished = onSliderValueChangeFinished,
             onVolumeChange = onVolumeChange,
+            onVolumeChangeFinished = onVolumeChangeFinished,
             modifier = modifier,
         )
     }
@@ -2348,7 +2379,8 @@ private fun V8PortraitContent(
     sliderPosition: Long?,
     position: Long,
     duration: Long,
-    volume: Float,
+    volumeProvider: () -> Float,
+    isVolumeDraggingProvider: () -> Boolean,
     showVolumeBar: Boolean,
     currentFormat: FormatEntity?,
     foreground: Color,
@@ -2361,6 +2393,7 @@ private fun V8PortraitContent(
     onSliderValueChange: (Long) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit,
     onTitleClick: () -> Unit,
     onArtistClick: (artistId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -2484,10 +2517,12 @@ private fun V8PortraitContent(
                 Spacer(Modifier.height(transportToVolumeGap))
 
                 V8VolumeControls(
-                    volume = volume,
+                    volumeProvider = volumeProvider,
+                    isVolumeDraggingProvider = isVolumeDraggingProvider,
                     foreground = foreground,
                     secondaryForeground = secondaryForeground,
                     onVolumeChange = onVolumeChange,
+                    onVolumeChangeFinished = onVolumeChangeFinished,
                 )
             }
 
@@ -2514,7 +2549,8 @@ private fun V8LandscapeContent(
     sliderPosition: Long?,
     position: Long,
     duration: Long,
-    volume: Float,
+    volumeProvider: () -> Float,
+    isVolumeDraggingProvider: () -> Boolean,
     showVolumeBar: Boolean,
     currentFormat: FormatEntity?,
     foreground: Color,
@@ -2527,6 +2563,7 @@ private fun V8LandscapeContent(
     onSliderValueChange: (Long) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
     onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit,
     onTitleClick: () -> Unit,
     onArtistClick: (artistId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -2599,10 +2636,12 @@ private fun V8LandscapeContent(
                     Spacer(Modifier.height(4.dp))
 
                     V8VolumeControls(
-                        volume = volume,
+                        volumeProvider = volumeProvider,
+                        isVolumeDraggingProvider = isVolumeDraggingProvider,
                         foreground = foreground,
                         secondaryForeground = secondaryForeground,
                         onVolumeChange = onVolumeChange,
+                        onVolumeChangeFinished = onVolumeChangeFinished,
                     )
                 }
                 V8PlaybackProgress(
@@ -2672,7 +2711,11 @@ private fun V8Artwork(
         modifier =
             Modifier
                 .size(size)
-                .clip(RoundedCornerShape(8.dp))
+                .playerArtworkMorph(
+                    morph = LocalPlayerArtworkMorph.current,
+                    cornerRadius = 8.dp,
+                    imageUrl = artworkUrl,
+                ).clip(RoundedCornerShape(8.dp))
                 .background(Color.White.copy(alpha = 0.08f)),
     ) {
         AsyncImage(
@@ -2726,7 +2769,7 @@ private fun V8MetadataActions(
                     Modifier
                         .basicMarquee()
                         .clickable(
-                            indication = null,
+                            indication = tvFocusIndicationOrNull(),
                             interactionSource = remember { MutableInteractionSource() },
                             onClick = onTitleClick,
                         ),
@@ -3017,11 +3060,20 @@ private fun V8TransportButton(
 
 @Composable
 private fun V8VolumeControls(
-    volume: Float,
+    volumeProvider: () -> Float,
+    isVolumeDraggingProvider: () -> Boolean,
     foreground: Color,
     secondaryForeground: Color,
     onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit,
 ) {
+    val isVolumeDragging = isVolumeDraggingProvider()
+    val displayVolume =
+        rememberSmoothVolumeFraction(
+            volume = volumeProvider(),
+            isDragging = isVolumeDragging,
+            onDispose = onVolumeChangeFinished,
+        )
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -3033,13 +3085,14 @@ private fun V8VolumeControls(
             modifier = Modifier.size(22.dp),
         )
         V8FlatSlider(
-            value = volume.coerceIn(0f, 1f),
+            value = displayVolume,
             valueRange = 0f..1f,
             activeColor = foreground.copy(alpha = 0.86f),
             inactiveColor = foreground.copy(alpha = 0.24f),
             trackHeight = 8.dp,
             onValueChange = { onVolumeChange(it.coerceIn(0f, 1f)) },
-            onValueChangeFinished = {},
+            onValueChangeFinished = onVolumeChangeFinished,
+            syncValue = !isVolumeDragging,
             modifier =
                 Modifier
                     .weight(1f)
@@ -3066,6 +3119,7 @@ private fun V8FlatSlider(
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    syncValue: Boolean = true,
 ) {
     val safeEnd = valueRange.endInclusive.coerceAtLeast(valueRange.start + 1f)
     val safeRange = valueRange.start..safeEnd
@@ -3080,6 +3134,7 @@ private fun V8FlatSlider(
         rememberControlledSliderState(
             value = value.coerceIn(safeRange),
             valueRange = safeRange,
+            syncValue = syncValue,
         )
 
     Slider(
@@ -3367,7 +3422,7 @@ private fun V9PortraitContent(
                             .fillMaxWidth()
                             .basicMarquee()
                             .clickable(
-                                indication = null,
+                                indication = tvFocusIndicationOrNull(),
                                 interactionSource = remember { MutableInteractionSource() },
                                 onClick = onTitleClick,
                             ),
@@ -3726,7 +3781,11 @@ private fun V9Artwork(
         modifier =
             modifier
                 .then(baseModifier)
-                .clip(RoundedCornerShape(36.dp))
+                .playerArtworkMorph(
+                    morph = LocalPlayerArtworkMorph.current,
+                    cornerRadius = 36.dp,
+                    imageUrl = artworkUrl,
+                ).clip(RoundedCornerShape(36.dp))
                 .background(placeholderColor),
     ) {
         AsyncImage(
@@ -3775,7 +3834,7 @@ private fun V9Metadata(
                     .fillMaxWidth()
                     .basicMarquee()
                     .clickable(
-                        indication = null,
+                        indication = tvFocusIndicationOrNull(),
                         interactionSource = remember { MutableInteractionSource() },
                         onClick = onTitleClick,
                     ),
@@ -4536,9 +4595,7 @@ fun V10PlayerContent(
         }
     }
 
-    val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsState()
-    val repeatMode by playerConnection.repeatMode.collectAsState()
-    val currentSong by playerConnection.currentSong.collectAsState(initial = null)
+    val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
     val liked = currentSong?.song?.liked == true
     val onToggleLike = playerConnection::toggleLike
 
@@ -4796,7 +4853,7 @@ fun V10PlayerContent(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
                     .clickable(
-                        indication = null,
+                        indication = tvFocusIndicationOrNull(),
                         interactionSource = remember { MutableInteractionSource() },
                         onClick = onTitleClick,
                     )
@@ -4986,60 +5043,8 @@ fun V10PlayerContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // ========== TOGGLE ROW (V9 INDIVIDUAL BUTTONS STYLE) ==========
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
-                    .pointerInput(onQueueClick) {
-                        detectVerticalDragGestures { change, dragAmount ->
-                            if (dragAmount < -15) {
-                                change.consume()
-                                onQueueClick()
-                            }
-                        }
-                    },
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                V10ToggleButton(
-                    checked = false,
-                    onClick = onQueueClick,
-                    accent = accent,
-                    field = field,
-                    iconResId = R.drawable.queue_music,
-                    contentDescription = stringResource(R.string.queue),
-                )
-
-                // Like Button
-                V10ToggleButton(
-                    checked = liked,
-                    onClick = onToggleLike,
-                    accent = accent,
-                    field = field,
-                    iconResId = if (liked) R.drawable.favorite else R.drawable.favorite_border,
-                    contentDescription = "Like"
-                )
-
-                // Add to Playlist Button
-                V10ToggleButton(
-                    checked = false,
-                    onClick = onAddToPlaylistClick,
-                    accent = accent,
-                    field = field,
-                    iconResId = R.drawable.library_add,
-                    contentDescription = "Add to playlist"
-                )
-            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
-
-        Spacer(
-            modifier = Modifier
-                .navigationBarsPadding()
-                .height(6.dp)
-        )
     }
 }
 
@@ -5125,6 +5130,11 @@ private fun EditorialDieCutArt(
                     scaleX = artScale
                     scaleY = artScale
                 }
+                .playerArtworkMorph(
+                    morph = LocalPlayerArtworkMorph.current,
+                    cornerRadius = artSize / 2,
+                    imageUrl = artworkUrl,
+                )
                 .clip(dieCutShape)
                 .background(accent),
             contentAlignment = Alignment.Center

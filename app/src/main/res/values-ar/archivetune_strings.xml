@@ -190,7 +190,6 @@
     <string name="music_recognition_listening">جاري الاستماع…</string>
     <string name="music_recognition_processing">جاري التحليل…</string>
     <string name="music_recognition_no_match">لا توجد نتائج مطابقة</string>
-    <string name="music_recognition_recognition_failed">فشل التعرف</string>
     <string name="top_songs">أفضل الأغاني</string>
     <string name="theme_creator_title">منشئ السمات</string>
     <string name="theme_applied">تم تطبيق السمة</string>
@@ -204,7 +203,6 @@
     <string name="album_not_found_desc">تعذر تحميل الألبوم المطلوب</string>
     <string name="empty_album">ألبوم فارغ</string>
     <string name="empty_album_desc">هذا الألبوم لا يحتوى على أغاني</string>
-    <string name="music_recognition_signature_failed">تعذر إنشاء بصمة صوتية</string>
     <string name="music_recognition_open_shazam">فتح شازام</string>
     <string name="music_recognition_lyrics_preview">معاينة الكلمات</string>
     <string name="music_recognition_permission_title">إذن استخدام الميكروفون</string>
@@ -227,7 +225,6 @@
     <string name="music_recognition_notification_status_processing">جاري المعالجة</string>
     <string name="music_recognition_notification_status_result">النتيجة</string>
     <string name="music_recognition_notification_listening_title">الاستماع للموسيقى</string>
-    <string name="music_recognition_notification_listening_text">التقاط الصوت المشغل على هذا الجهاز</string>
     <string name="music_recognition_notification_processing_title">معالجة الصوت</string>
     <string name="music_recognition_notification_processing_text">مطابقة البصمة الصوتية الملتقطة</string>
     <string name="music_recognition_notification_artist">الفنان: %1$s</string>
@@ -236,10 +233,7 @@
     <string name="music_recognition_notification_release">الإصدار: %1$s</string>
     <string name="music_recognition_notification_label">شركة الإنتاج: %1$s</string>
     <string name="music_recognition_notification_isrc">ISRC: %1$s</string>
-    <string name="music_recognition_notification_no_match_title">لم يتم العثور على أغنية</string>
     <string name="music_recognition_notification_no_match_text">حافظ على تشغيل الموسيقى بوضوح، ثم حاول التعرف مرة أخرى.</string>
-    <string name="music_recognition_notification_recording_failed_title">تعذر التقاط صوت الجهاز</string>
-    <string name="music_recognition_notification_recording_failed_text">قد يحظر التطبيق المشغل التقاط الصوت، أو ربما توقف التشغيل.</string>
     <string name="music_recognition_notification_signature_failed_text">لم يحتوِ الصوت الملتقط على موسيقى كافية للتعرف عليها.</string>
     <string name="music_recognition_notification_recognition_failed_text">لم تتمكن خدمة التعرف من تحديد هذا الصوت. حاول مرة أخرى بعد قليل.</string>
     <string name="music_recognition_history">سجل التعرف</string>
@@ -386,7 +380,6 @@
     <string name="lyrics_share_background_blur">ضبابية الخلفية</string>
     <string name="lyrics_share_background_blur_value">%1$d px</string>
     <string name="lyrics_line_blur">تغبيش أسطر الكلمات</string>
-    <string name="show_lyrics_player_controls">إظهار عناصر تحكم المشغل</string>
     <string name="lyrics_share_background_dim">تعتيم الخلفية</string>
     <string name="lyrics_share_background_dim_value">%1$d%%</string>
     <string name="lyrics_share_show_cover">إظهار غلاف الألبوم</string>
@@ -398,7 +391,6 @@
     <string name="lyrics_share_style_deep_blur">ضبابية عميقة</string>
     <string name="lyrics_share_style_vivid_glow">توهج حيوي</string>
     <string name="lyrics_share_export_failed">فشل إنشاء الصورة: %1$s</string>
-    <string name="lyrics_share_export_not_supported">تتطلب مشاركة الصور إصدار Android 6.0 أو أحدث</string>
     <string name="block_artist">حظر الفنان</string>
     <string name="unblock_artist">إلغاء حظر الفنان</string>
     <string name="crop_thumbnail_to_square">قص الصور المصغرة إلى 1:1</string>
@@ -420,15 +412,12 @@
     <string name="force_sync_on_switch_account_desc">إعادة مزامنة قوائم التشغيل، والأغاني المفضلة، والفنانين، والألبومات من الحساب المحدد بعد التبديل</string>
     <string name="dont_show">عدم الإظهار</string>
     <string name="storage_folder">مجلد التخزين</string>
-    <string name="storage_folder_pick">اختر مجلدًا</string>
     <string name="storage_location_sheet_title">موقع التخزين</string>
     <string name="storage_location_internal">وحدة التخزين الداخلية</string>
     <string name="storage_location_removable">بطاقة SD</string>
     <string name="storage_location_removable_named">بطاقة SD %s</string>
     <string name="storage_location_free">%s متاح</string>
     <string name="storage_location_apply">استخدام وحدة التخزين هذه</string>
-    <string name="storage_migration_cache_progress">جاري نقل ذاكرة التخزين المؤقت...%1$d%%</string>
-    <string name="storage_migration_downloads_progress">جاري نقل التنزيلات...%1$d%%</string>
     <string name="storage_migration_warning">تحذير: لا تغلق التطبيق أو توقف تشغيل جهازك أثناء هذه العملية. قد يؤدي ذلك إلى فقدان البيانات.</string>
     <string name="storage_folder_selected_restart">تم حفظ مجلد التخزين. سيتم إعادة تشغيل التطبيق خلال 3 ثوانٍ.</string>
     <string name="storage_folder_invalid">اختر مجلدًا صالحًا.</string>
@@ -463,9 +452,7 @@
     <string name="android_auto_mixes_and_radios">الخلطات والراديو</string>
     <string name="android_auto_sort_playlist">فرز قائمة التشغيل</string>
     <string name="android_auto_sort_option_format">%1$s - %2$s</string>
-    <string name="audio_crossfade_title">التلاشي المتقاطع</string>
     <string name="audio_crossfade_description">تداخل الأغنية التالية أثناء تلاشي الأغنية الحالية.</string>
-    <string name="audio_crossfade_dialog_title">مدة التلاشي المتقاطع</string>
     <string name="audio_crossfade_seconds">%1$s ث</string>
     <string name="crossfade_gapless_title">تخطي ألبومات التشغيل المتواصل</string>
     <string name="crossfade_gapless_description">عدم تطبيق التلاشي المتقاطع على الأغاني المتتالية من نفس الألبوم.</string>
@@ -487,7 +474,6 @@
     <string name="settings_account_subtitle">تسجيل الدخول وإدارة مزامنة الحساب</string>
     <string name="settings_stats_title">إحصائيات الاستماع</string>
     <string name="settings_stats_subtitle">أفضل أغانيك، فنانوك، وسجل التشغيل</string>
-    <string name="top_albums">أفضل الألبومات</string>
     <string name="year_in_music_top_track">مقطعك المفضل</string>
     <string name="year_in_music_empty_title">لا يوجد شيء لتلخيصه بعد</string>
     <string name="year_in_music_empty_subtitle">شغّل المزيد من الموسيقى خلال عام %d وسيظهر ملخصك هنا.</string>

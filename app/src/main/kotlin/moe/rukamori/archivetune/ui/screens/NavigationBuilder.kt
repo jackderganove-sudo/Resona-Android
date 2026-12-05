@@ -77,16 +77,18 @@ import moe.rukamori.archivetune.ui.screens.settings.LocalSongSettingsRoute
 import moe.rukamori.archivetune.ui.screens.settings.LogcatScreen
 import moe.rukamori.archivetune.ui.screens.settings.LyricsAnimationSettings
 import moe.rukamori.archivetune.ui.screens.settings.LyricsSettings
+import moe.rukamori.archivetune.ui.screens.settings.MediaNotificationSettings
 import moe.rukamori.archivetune.ui.screens.settings.MusicTogetherScreen
 import moe.rukamori.archivetune.ui.screens.settings.PalettePickerScreen
 import moe.rukamori.archivetune.ui.screens.settings.PlayerSettings
 import moe.rukamori.archivetune.ui.screens.settings.PrivacySettings
+import moe.rukamori.archivetune.ui.screens.settings.SMART_MIX_SETTINGS_ROUTE
 import moe.rukamori.archivetune.ui.screens.settings.SettingsScreen
+import moe.rukamori.archivetune.ui.screens.settings.SmartMixSettings
 import moe.rukamori.archivetune.ui.screens.settings.StorageSettings
 import moe.rukamori.archivetune.ui.screens.settings.ThemeCreatorScreen
 import moe.rukamori.archivetune.ui.screens.settings.UpdateScreen
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
-import moe.rukamori.archivetune.viewmodels.OnlineSearchSort
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun NavGraphBuilder.navigationBuilder(
@@ -98,7 +100,6 @@ fun NavGraphBuilder.navigationBuilder(
     onUpdateReleaseChecked: (AppUpdateRelease?) -> Unit = {},
     homeScrollConnection: NestedScrollConnection? = null,
     searchScrollConnection: NestedScrollConnection? = null,
-    onlineSearchSort: OnlineSearchSort = OnlineSearchSort.DEFAULT,
     libraryScrollBehavior: TopAppBarScrollBehavior,
 ) {
     composable(Screens.Home.route) {
@@ -238,10 +239,7 @@ fun NavGraphBuilder.navigationBuilder(
             }
         },
     ) {
-        OnlineSearchResult(
-            navController = navController,
-            searchSort = onlineSearchSort,
-        )
+        OnlineSearchResult(navController = navController)
     }
     composable(
         route = "album/{albumId}",
@@ -413,7 +411,11 @@ fun NavGraphBuilder.navigationBuilder(
         YouTubeBrowseScreen(navController)
     }
     composable("settings") {
-        SettingsScreen(navController, latestVersionName() ?: BuildConfig.VERSION_NAME)
+        SettingsScreen(
+            navController = navController,
+            latestVersionName = latestVersionName() ?: BuildConfig.VERSION_NAME,
+            viewModel = homeViewModel,
+        )
     }
     composable("settings/account") {
         AccountSettings(
@@ -454,6 +456,12 @@ fun NavGraphBuilder.navigationBuilder(
     }
     composable("settings/player") {
         PlayerSettings(navController)
+    }
+    composable(SMART_MIX_SETTINGS_ROUTE) {
+        SmartMixSettings(navController)
+    }
+    composable("settings/media_notification") {
+        MediaNotificationSettings(navController)
     }
     composable("settings/modules") {
         moe.rukamori.archivetune.ui.screens.settings.ModulesSettings(navController)

@@ -41,24 +41,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import moe.rukamori.archivetune.ui.component.BackAwareModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.PlayerDesignStyle
 import moe.rukamori.archivetune.constants.PlayerDesignStyleKey
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
+import moe.rukamori.archivetune.constants.ShowCodecOnPlayerKey
 import moe.rukamori.archivetune.ui.component.BottomSheetState
 import moe.rukamori.archivetune.ui.component.LocalBottomSheetPageState
 import moe.rukamori.archivetune.ui.component.LocalMenuState
@@ -87,7 +90,7 @@ fun Queue(
     val screenState by viewModel.state.collectAsStateWithLifecycle()
     val chrome by viewModel.chrome.collectAsStateWithLifecycle()
     val latestChrome by rememberUpdatedState(chrome)
-    val showSleepTimerDialog = chrome.showSleepTimer
+    val showSleepTimerSheet = chrome.showSleepTimer
     val model = when (val screen = screenState) {
         is QueueScreenState.Success -> screen.model
         is QueueScreenState.Error -> screen.previous
@@ -126,7 +129,11 @@ fun Queue(
                             if (latestQueueVisible) {
                                 val message = if (event.count == 1) context.getString(R.string.removed_song_from_queue, event.title.orEmpty())
                                     else context.getString(R.string.removed_n_songs_from_queue, event.count)
-                                undo = snackbar.showSnackbar(message, actionLabel = context.getString(R.string.undo)) == SnackbarResult.ActionPerformed
+                                undo = snackbar.showSnackbar(
+                                    message = message,
+                                    actionLabel = context.getString(R.string.undo),
+                                    duration = SnackbarDuration.Long,
+                                ) == SnackbarResult.ActionPerformed
                             }
                         } finally { viewModel.finishRemoval(event.token, undo) }
                     }
@@ -170,18 +177,17 @@ fun Queue(
             onDone = { onAction(QueueAction.CreatePlaylist(it)) },
         )
     }
-    if (showSleepTimerDialog) {
-        SleepTimerDialog(
-            onDismiss = viewModel::dismissSleepTimer,
-            onConfirm = viewModel::startSleepTimer,
-            onEndOfSong = { viewModel.startSleepTimer(-1) },
+    if (showSleepTimerSheet) {
+        SleepTimerBottomSheet(
             value = chrome.sleepTimerValue,
             onValueChange = viewModel::sleepTimerValue,
+            onDismiss = viewModel::dismissSleepTimer,
+            onStart = viewModel::startSleepTimer,
         )
     }
     if (queueVisible) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        BackAwareModalBottomSheet(
             onDismissRequest = viewModel::dismissQueue,
             sheetState = sheetState,
             sheetMaxWidth = Dp.Unspecified,
@@ -222,6 +228,7 @@ internal fun QueueFooter(
     textButtonColor: Color,
     iconButtonColor: Color,
     modifier: Modifier = Modifier,
+    onAddToPlaylistClick: () -> Unit,
 ) {
     if (peekHeight <= 0.dp) return
     val context = LocalContext.current
@@ -235,7 +242,7 @@ internal fun QueueFooter(
     val sleepTimerEnabled = chrome.sleepTimerEnabled
     val sleepTimerTimeLeft = chrome.sleepTimerTimeLeft
     val playerDesignStyle by rememberEnumPreference(key = PlayerDesignStyleKey, defaultValue = PlayerDesignStyle.V4)
-    val (showCodecOnPlayer) = rememberPreference(booleanPreferencesKey("show_codec_on_player"), false)
+    val (showCodecOnPlayer) = rememberPreference(ShowCodecOnPlayerKey, false)
 
     Box(
         modifier = modifier
@@ -493,7 +500,39 @@ internal fun QueueFooter(
                 )
             }
 
-            PlayerDesignStyle.V5, PlayerDesignStyle.V10 -> Unit
+            PlayerDesignStyle.V10 -> {
+                val canControlPlayback by remember(viewModel) {
+                    viewModel.state
+                        .map { screen ->
+                            when (screen) {
+                                is QueueScreenState.Success -> screen.model.canControlPlayback
+                                is QueueScreenState.Error -> screen.previous?.canControlPlayback ?: true
+                                else -> true
+                            }
+                        }
+                        .distinctUntilChanged()
+                }.collectAsStateWithLifecycle(initialValue = true)
+                val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
+                val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
+                val currentSongLiked = currentSong?.song?.liked == true
+                QueueCollapsedContentV10(
+                    showCodecOnPlayer = showCodecOnPlayer,
+                    currentFormat = currentFormat,
+                    accent = TextBackgroundColor,
+                    field = textButtonColor,
+                    shuffleModeEnabled = shuffleModeEnabled,
+                    repeatMode = repeatMode,
+                    currentSongLiked = currentSongLiked,
+                    canControlPlayback = canControlPlayback,
+                    onExpandQueue = onExpandQueue,
+                    onShuffleClick = { viewModel.onAction(QueueAction.ToggleShuffle) },
+                    onRepeatModeClick = { viewModel.onAction(QueueAction.ToggleRepeat) },
+                    onToggleLike = playerConnection::toggleLike,
+                    onAddToPlaylistClick = onAddToPlaylistClick,
+                )
+            }
+
+            PlayerDesignStyle.V5, PlayerDesignStyle.V11 -> Unit
         }
     }
 }

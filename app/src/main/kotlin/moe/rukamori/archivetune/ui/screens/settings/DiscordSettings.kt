@@ -12,6 +12,8 @@ package moe.rukamori.archivetune.ui.screens.settings
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -23,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import moe.rukamori.archivetune.resona.AlertDialog
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,8 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.*
 import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.discord.DiscordAuthCoordinator
+import moe.rukamori.archivetune.discord.DiscordAuthorizationSession
+import moe.rukamori.archivetune.discord.DiscordImageUploader
 import moe.rukamori.archivetune.discord.DiscordOAuthRepository
 import moe.rukamori.archivetune.ui.component.EditTextPreference
 import moe.rukamori.archivetune.ui.component.EnumListPreference
@@ -74,6 +79,20 @@ import timber.log.Timber
 enum class ActivitySource { ARTIST, ALBUM, SONG, APP }
 
 private enum class DiscordAuthorizationUiMode { Idle, Waiting, Success, Failure }
+
+private enum class DiscordCustomImageTarget { Large, Small }
+
+private val DiscordAuthorizationSessionSaver =
+    listSaver<DiscordAuthorizationSession, String>(
+        save = { listOf(it.state, it.codeVerifier, it.authorizationUri.toString()) },
+        restore = { (state, codeVerifier, authorizationUri) ->
+            DiscordAuthorizationSession(
+                state = state,
+                codeVerifier = codeVerifier,
+                authorizationUri = Uri.parse(authorizationUri),
+            )
+        },
+    )
 
 private val DiscordImageOptions = listOf("thumbnail", "artist", "appicon", "custom")
 private val DiscordSmallImageOptions = listOf("thumbnail", "artist", "appicon", "custom", "dontshow")
@@ -101,7 +120,7 @@ fun DiscordSettings(navController: NavController) {
     var authorizedName by rememberSaveable { mutableStateOf("") }
     var authorizedAvatarUrl by rememberSaveable { mutableStateOf("") }
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
-    var authorizationSession by remember {
+    var authorizationSession by rememberSaveable(stateSaver = DiscordAuthorizationSessionSaver) {
         mutableStateOf(DiscordOAuthRepository.createAuthorizationSession())
     }
     var authorizationUiModeName by rememberSaveable {
@@ -280,6 +299,40 @@ fun DiscordSettings(navController: NavController) {
             defaultValue = "",
         )
     var isRefreshing by remember { mutableStateOf(false) }
+    var uploadingImageTarget by remember { mutableStateOf<DiscordCustomImageTarget?>(null) }
+
+    val uploadCustomImage: (DiscordCustomImageTarget, Uri) -> Unit = { target, uri ->
+        if (uploadingImageTarget == null) {
+            uploadingImageTarget = target
+            coroutineScope.launch {
+                val result =
+                    try {
+                        DiscordImageUploader.upload(context, uri)
+                    } finally {
+                        uploadingImageTarget = null
+                    }
+                result
+                    .onSuccess { url ->
+                        when (target) {
+                            DiscordCustomImageTarget.Large -> onLargeImageCustomUrlChange(url)
+                            DiscordCustomImageTarget.Small -> onSmallImageCustomUrlChange(url)
+                        }
+                        snackbarHostState.showSnackbar(context.getString(R.string.discord_image_upload_success))
+                    }.onFailure {
+                        Timber.tag("DiscordSettings").w(it, "Custom Discord image upload failed")
+                        snackbarHostState.showSnackbar(context.getString(R.string.discord_image_upload_failed))
+                    }
+            }
+        }
+    }
+    val largeImagePickerLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { uploadCustomImage(DiscordCustomImageTarget.Large, it) }
+        }
+    val smallImagePickerLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { uploadCustomImage(DiscordCustomImageTarget.Small, it) }
+        }
 
     val (activityStatusSelection, onActivityStatusSelectionChange) =
         rememberPreference(
@@ -612,6 +665,14 @@ fun DiscordSettings(navController: NavController) {
                         )
                     }
 
+                    item(visible = largeImageType == "custom") {
+                        DiscordCustomImagePickerPreference(
+                            isUploading = uploadingImageTarget == DiscordCustomImageTarget.Large,
+                            isEnabled = uploadingImageTarget == null,
+                            onPick = { largeImagePickerLauncher.launch(arrayOf("image/*")) },
+                        )
+                    }
+
                     item {
                         ListPreference(
                             title = { Text(stringResource(R.string.large_text)) },
@@ -651,6 +712,14 @@ fun DiscordSettings(navController: NavController) {
                             value = smallImageCustomUrl,
                             onValueChange = onSmallImageCustomUrlChange,
                             isInputValid = { true },
+                        )
+                    }
+
+                    item(visible = smallImageType == "custom") {
+                        DiscordCustomImagePickerPreference(
+                            isUploading = uploadingImageTarget == DiscordCustomImageTarget.Small,
+                            isEnabled = uploadingImageTarget == null,
+                            onPick = { smallImagePickerLauncher.launch(arrayOf("image/*")) },
                         )
                     }
                 }
@@ -1081,6 +1150,32 @@ private fun DiscordReauthorizeWarningRow(
                 ),
         )
     }
+}
+
+@Composable
+private fun DiscordCustomImagePickerPreference(
+    isUploading: Boolean,
+    isEnabled: Boolean,
+    onPick: () -> Unit,
+) {
+    PreferenceEntry(
+        title = { Text(stringResource(R.string.discord_image_pick_from_device)) },
+        description =
+            if (isUploading) {
+                stringResource(R.string.discord_image_uploading)
+            } else {
+                stringResource(R.string.discord_image_pick_from_device_desc)
+            },
+        icon = { Icon(painterResource(R.drawable.image), null) },
+        trailingContent =
+            if (isUploading) {
+                { CircularWavyProgressIndicator(modifier = Modifier.size(28.dp)) }
+            } else {
+                null
+            },
+        onClick = onPick,
+        isEnabled = isEnabled,
+    )
 }
 
 @Composable

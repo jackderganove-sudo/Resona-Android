@@ -118,6 +118,7 @@
     <string name="resona_stick_cover_test">Cover test folders</string>
     <string name="resona_stick_cover_test_desc">Puts one song in five cover variants into Music/Cover-Test… (a M4A, b folder.jpg, c cover.jpg, d MP3, e FLAC). Switching off removes them at the next sync.</string>
     <string name="resona_share_error_log">Share error log</string>
+    <string name="resona_share_error_log_summary">Playback errors with time, client and HTTP status – no account data</string>
     <string name="resona_retry">Retry</string>
     <string name="resona_error_refused">YouTube refused the stream for every app profile we tried. This usually passes within a few hours.</string>
     <!-- EQ per output device (round 12) -->
@@ -138,4 +139,6 @@
     <string name="resona_eta_minutes">about %1$d min left</string>
     <string name="resona_eta_seconds">about %1$d s left</string>
     <string name="resona_download_mb">%1$s of %2$s MB</string>
+    <string name="resona_top_mixes_unreadable">The AI answered, but no mix could be read from it. Try again or choose another model in Settings → AI integration.</string>
+    <string name="resona_top_mixes_network">no connection to the AI provider</string>
 </resources>

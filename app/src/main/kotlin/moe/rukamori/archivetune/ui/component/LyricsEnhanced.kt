@@ -14,10 +14,11 @@
 package moe.rukamori.archivetune.ui.component
 
 import android.app.Activity
-import android.os.SystemClock
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -50,7 +51,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -59,6 +59,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -72,16 +73,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.resona.LyricsDepthBench
 import moe.rukamori.archivetune.resona.resonaLyricsDepth
@@ -98,23 +106,28 @@ import com.mocharealm.accompanist.lyrics.core.model.karaoke.KaraokeAlignment
 import com.mocharealm.accompanist.lyrics.core.model.karaoke.KaraokeLine
 import com.mocharealm.accompanist.lyrics.core.model.karaoke.KaraokeSyllable
 import com.mocharealm.accompanist.lyrics.core.model.synced.SyncedLine
+import com.mocharealm.accompanist.lyrics.ui.composable.list.LyricsLazyListState
 import com.mocharealm.accompanist.lyrics.ui.composable.list.rememberLyricsLazyListState
+import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeBreathingDotsDefaults
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeLyricsView
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.LyricsAnchor
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.isActive
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
 import moe.rukamori.archivetune.lyrics.LyricsEntry
+import moe.rukamori.archivetune.lyrics.LyricsLineAlignment
 import moe.rukamori.archivetune.lyrics.LyricsSourceFormat
 import moe.rukamori.archivetune.lyrics.LyricsSyncType
 import moe.rukamori.archivetune.lyrics.LyricsTextDirection
 import moe.rukamori.archivetune.lyrics.LyricsUtils.providedTranslationTextForEntry
+import moe.rukamori.archivetune.lyrics.PreparedLyricsLine
 import moe.rukamori.archivetune.lyrics.WordTimestamp
 import moe.rukamori.archivetune.lyrics.toLyricsEntries
-import moe.rukamori.archivetune.ui.component.shimmer.ShimmerHost
-import moe.rukamori.archivetune.ui.component.shimmer.TextPlaceholder
 import moe.rukamori.archivetune.ui.theme.rememberArchiveTuneLyricsFontFamily
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.viewmodels.LyricsRenderScreenState
@@ -123,6 +136,21 @@ import kotlin.math.roundToInt
 
 private const val LRC_LEAD_MS = 300L
 private const val MIN_KARAOKE_SYLLABLE_DURATION_MS = 1
+private const val LYRICS_FOCUS_ANCHOR_MAX_FRACTION = 0.25f
+
+private const val LYRICS_SOURCE_LABEL_ALPHA = 0.6f
+
+private val LyricsFocusAnchor = 64.dp
+private val LyricsSourceLabelGap = 12.dp
+private val EnhancedLyricsItemSpacing = 16.dp
+private val EnhancedSingerLaneHeight = 22.dp
+private val EnhancedSingerBubbleGap = 2.dp
+private val EnhancedSingerBubbleInset = 16.dp
+private val LyricsScrollAnimationSpec =
+    tween<Float>(
+        durationMillis = 700,
+        easing = CubicBezierEasing(0.2f, 0f, 0f, 1f),
+    )
 
 @Composable
 fun LyricsEnhanced(
@@ -130,16 +158,20 @@ fun LyricsEnhanced(
     sliderPositionProvider: () -> Long?,
     lyricsSyncOffset: Int,
     modifier: Modifier = Modifier,
+    sourceLabel: AnnotatedString? = null,
     textColorOverride: Color? = null,
     lyricsLineBlurOverride: Boolean? = null,
+    backdropHazeState: HazeState = rememberHazeState(),
     lyricsRenderViewModel: LyricsRenderViewModel = hiltViewModel(),
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val player = playerConnection.player
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val density = LocalDensity.current
 
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
 
     val preparedLyrics = (lyricsState as? LyricsRenderScreenState.Success)?.lyrics
     val preferences = preparedLyrics?.preferences
@@ -247,17 +279,18 @@ fun LyricsEnhanced(
         onDispose { player.removeListener(listener) }
     }
 
-    LaunchedEffect(player, lifecycleOwner, lyricsRenderViewModel) {
+    LaunchedEffect(player, lifecycleOwner, lyricsRenderViewModel, isSynced) {
+        if (!isSynced) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             lyricsRenderViewModel.onPlaybackPositionChanged(
                 latestSliderPositionProvider.value() ?: player.currentPosition,
             )
             while (isActive) {
-                withFrameNanos {
+                withFrameNanos { frameTimeNanos ->
                     val sliderPosition = latestSliderPositionProvider.value()
                     lyricsRenderViewModel.onPlaybackFrame(
                         positionMs = sliderPosition ?: player.currentPosition,
-                        sampleTimeNanos = SystemClock.elapsedRealtimeNanos(),
+                        sampleTimeNanos = frameTimeNanos,
                         playbackSpeed = player.playbackParameters.speed,
                         isAdvancing = player.isPlaying && sliderPosition == null,
                         durationMs = player.duration,
@@ -278,6 +311,41 @@ fun LyricsEnhanced(
                     .toInt()
             }
         }
+    val showSingerBubble = isSynced && preparedLyrics?.showsSingerNames == true
+    val formatSingerLabel = rememberLyricsSingerLabelFormatter()
+    val singerLines =
+        remember(preparedLyrics, showSingerBubble) {
+            if (showSingerBubble) {
+                preparedLyrics?.lines?.filter { line -> line.startMs >= 0L }.orEmpty()
+            } else {
+                emptyList()
+            }
+        }
+    val activeSingerLineIndex by remember(singerLines, playbackSyncPosition) {
+        derivedStateOf { singerLines.activeLineIndexAt(playbackSyncPosition().toLong()) }
+    }
+    val singerCue by remember(singerLines, isWordSyncedFormat, formatSingerLabel) {
+        derivedStateOf {
+            singerLines
+                .getOrNull(activeSingerLineIndex)
+                ?.takeUnless(PreparedLyricsLine::isInstrumental)
+                ?.let { line ->
+                    formatSingerLabel(line.singers)?.let { label ->
+                        LyricsSingerCue(
+                            label = label,
+                            side =
+                                if (line.rendersRightAligned(isWordSyncedFormat)) {
+                                    LyricsSingerSide.RIGHT
+                                } else {
+                                    LyricsSingerSide.LEFT
+                                },
+                        )
+                    }
+                }
+        }
+    }
+    val singerLaneHeight = if (showSingerBubble) EnhancedSingerLaneHeight else 0.dp
+
     BackHandler(enabled = isSelectionModeActive) {
         isSelectionModeActive = false
         selectedLineKeys.clear()
@@ -303,22 +371,32 @@ fun LyricsEnhanced(
         }
     }
 
+    val lyricsBaseTextStyle = MaterialTheme.typography.headlineMedium
     val normalTextStyle =
-        MaterialTheme.typography.headlineMedium.copy(
+        lyricsBaseTextStyle.copy(
             fontSize = lyricsTextSize.sp,
+            lineHeight = TextUnit.Unspecified,
+            letterSpacing = 0.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+            fontFamily = lyricsFontFamily ?: lyricsBaseTextStyle.fontFamily,
+            textMotion = TextMotion.Animated,
         )
-    val accompanimentTextStyle =
-        MaterialTheme.typography.titleLarge.copy(
-            fontSize = (lyricsTextSize * 0.82f).sp,
-            fontFamily = lyricsFontFamily ?: MaterialTheme.typography.titleLarge.fontFamily,
+    val accompanimentTextStyle = normalTextStyle.copy(fontSize = (lyricsTextSize * 0.6f).sp)
+    val translationTextStyle = normalTextStyle.copy(fontSize = (lyricsTextSize * 0.55f).sp)
+    val searchingTextStyle =
+        normalTextStyle.copy(
+            fontSize = (lyricsTextSize * 0.8f).sp,
+            textAlign = TextAlign.Center,
         )
     val phoneticTextStyle =
-        MaterialTheme.typography.bodyMedium.copy(
+        normalTextStyle.copy(
             fontSize = (lyricsTextSize * 0.55f).sp,
-            fontWeight = FontWeight.Normal,
+            fontWeight = FontWeight.SemiBold,
+            textMotion = TextMotion.Static,
         )
+    val lyricsBlendMode = if (textColor.luminance() > 0.5f) BlendMode.Plus else BlendMode.SrcOver
+    val breathingDotsDefaults =
+        remember(textColor) { KaraokeBreathingDotsDefaults(breathingDotsColor = textColor) }
     val plainLyrics =
         remember(lyricsEntries, isSynced) {
             PlainLyrics(
@@ -413,8 +491,15 @@ fun LyricsEnhanced(
     ) {
         when {
             lyricsState is LyricsRenderScreenState.Loading -> {
-                ShimmerHost {
-                    repeat(6) { TextPlaceholder() }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LyricsSearchingIndicator(
+                        textColor = textColor,
+                        textStyle = searchingTextStyle,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
                 }
             }
 
@@ -456,6 +541,7 @@ fun LyricsEnhanced(
                     lines = plainLyrics,
                     listState = plainLyricsListState,
                     selectedLineKeys = selectedLineKeySet,
+                    sourceLabel = sourceLabel,
                     textColor = textColor,
                     textStyle = normalTextStyle,
                     onLineClicked = { lineKey ->
@@ -479,13 +565,19 @@ fun LyricsEnhanced(
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    val lyricsViewportAnchor = remember(maxHeight) { LyricsAnchor.Fixed(maxHeight * 0.38f) }
+                    val lyricsViewportAnchor =
+                        remember(maxHeight, singerLaneHeight) {
+                            LyricsAnchor.Fixed(lyricsFocusAnchor(maxHeight) + singerLaneHeight)
+                        }
+                    val singerBubbleBottomPx =
+                        with(density) { (lyricsViewportAnchor.offset - EnhancedSingerBubbleGap).roundToPx() }
                     // Measuring only: variants from a file on the device.
                     val benchContext = LocalContext.current
                     remember(lyricsSessionKey) { LyricsDepthBench.load(benchContext) }
                     val depthLevels = LyricsDepthBench.levels
-                    val (blurSetting, _) = moe.rukamori.archivetune.utils.rememberPreference(moe.rukamori.archivetune.resona.ResonaLyricsBlurKey, defaultValue = true)
-                    androidx.compose.runtime.SideEffect { moe.rukamori.archivetune.resona.ResonaLyricsBlur.setting = blurSetting }
+                    // Resona: ArchiveTune's own "line blur" setting is the switch; ResonaLyricsBlur adds
+                    // the Android 12 check, hiding the player underneath and the measure variants.
+                    androidx.compose.runtime.SideEffect { moe.rukamori.archivetune.resona.ResonaLyricsBlur.setting = lyricsLineBlur }
 
                     CompositionLocalProvider(LocalLayoutDirection provides lyricsLayoutDirection) {
                         key(lyricsSessionKey, syncedLyrics) {
@@ -496,8 +588,14 @@ fun LyricsEnhanced(
                                 onLineClicked = { line ->
                                     if (isSelectionModeActive) {
                                         toggleSelectedLine(line.selectionKey())
-                                    } else if (lyricsClick && isSynced && line.start > 0) {
-                                        player.seekTo(line.start.toLong())
+                                    } else if (lyricsClick && line.start > 0) {
+                                        player.seekTo(
+                                            (
+                                                line.start.toLong() -
+                                                    latestLyricsSyncOffset.value -
+                                                    latestLeadMs.value
+                                            ).coerceAtLeast(0L),
+                                        )
                                     }
                                 },
                                 onLinePressed = { line ->
@@ -514,26 +612,52 @@ fun LyricsEnhanced(
                                 textColor = textColor,
                                 normalLineTextStyle = normalTextStyle,
                                 accompanimentLineTextStyle = accompanimentTextStyle,
+                                translationTextStyle = translationTextStyle,
                                 phoneticTextStyle = phoneticTextStyle,
-                                blendMode = BlendMode.SrcOver,
+                                breathingDotsDefaults = breathingDotsDefaults,
+                                blendMode = lyricsBlendMode,
                                 // Resona: the library's line blur with the player hidden underneath
-                                // (round 12: 0–0.32 % janky on the Pixel, on by default, setting
-                                // "Lyrics-Unschärfe"). Line change: one spring like the iPad
-                                // (response 0.5 s, damping 0.78).
+                                // (round 12: 0–0.32 % janky on the Pixel, on by default).
                                 useBlurEffect = moe.rukamori.archivetune.resona.ResonaLyricsBlur.blur,
-                                scrollAnimationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 158f),
                                 showTranslation = showTranslations,
                                 showPhonetic = showPhonetics,
                                 anchor = lyricsViewportAnchor,
                                 keepAliveZone = 72.dp,
+                                itemSpacing = EnhancedLyricsItemSpacing + singerLaneHeight,
+                                // Resona: line change with one spring like the iPad (response 0.5 s, damping 0.78).
+                                scrollAnimationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 158f),
                                 modifier =
-                                    Modifier.fillMaxSize().resonaLyricsDepth(
-                                        enabled = depthLevels > 0,
-                                        anchorTop = maxHeight * 0.38f,
-                                        rowHeight = with(LocalDensity.current) { (lyricsTextSize.sp * 1.3f).toDp() },
-                                        manualScrolling = karaokeLyricsListState.isManualScrolling,
-                                        levels = depthLevels,
-                                    ),
+                                    Modifier
+                                        .fillMaxSize()
+                                        .hazeSource(backdropHazeState, zIndex = 1f)
+                                        .resonaLyricsDepth(
+                                            enabled = depthLevels > 0,
+                                            anchorTop = lyricsViewportAnchor.offset,
+                                            rowHeight = with(LocalDensity.current) { (lyricsTextSize.sp * 1.3f).toDp() },
+                                            manualScrolling = karaokeLyricsListState.isManualScrolling,
+                                            levels = depthLevels,
+                                        ),
+                            )
+                        }
+                        if (sourceLabel != null) {
+                            KaraokeLyricsSourceLabel(
+                                text = sourceLabel,
+                                textColor = textColor,
+                                listState = karaokeLyricsListState,
+                                anchorOffset = lyricsViewportAnchor.offset - singerLaneHeight,
+                            )
+                        }
+                        if (showSingerBubble) {
+                            LyricsSingerBubble(
+                                cue = singerCue,
+                                hazeState = backdropHazeState,
+                                contentColor = textColor,
+                                isPlaying = isPlaying,
+                                bubbleBottomProvider = { singerBubbleBottomPx },
+                                modifier =
+                                    Modifier
+                                        .matchParentSize()
+                                        .padding(horizontal = EnhancedSingerBubbleInset),
                             )
                         }
                     }
@@ -678,6 +802,7 @@ private fun PlainLyricsView(
     lines: PlainLyrics,
     listState: LazyListState,
     selectedLineKeys: Set<String>,
+    sourceLabel: AnnotatedString?,
     textColor: Color,
     textStyle: TextStyle,
     onLineClicked: (String) -> Unit,
@@ -687,9 +812,9 @@ private fun PlainLyricsView(
     val contentPadding =
         remember {
             PaddingValues(
-                start = 12.dp,
-                top = 120.dp,
-                end = 12.dp,
+                start = 4.dp,
+                top = 16.dp,
+                end = 4.dp,
                 bottom = 96.dp,
             )
         }
@@ -700,6 +825,18 @@ private fun PlainLyricsView(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (sourceLabel != null) {
+            item(
+                key = "lyrics_source_label",
+                contentType = "lyrics_source_label",
+            ) {
+                LyricsSourceLabelText(
+                    text = sourceLabel,
+                    textColor = textColor,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+        }
         items(
             items = lines.items,
             key = { line -> line.itemId },
@@ -716,6 +853,63 @@ private fun PlainLyricsView(
         }
     }
 }
+
+@Composable
+private fun KaraokeLyricsSourceLabel(
+    text: AnnotatedString,
+    textColor: Color,
+    listState: LyricsLazyListState,
+    anchorOffset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val anchorPx = with(density) { anchorOffset.toPx() }
+    val gapPx = with(density) { LyricsSourceLabelGap.toPx() }
+    val isLabelVisible by remember(listState, anchorPx, gapPx) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 &&
+                anchorPx - listState.firstVisibleItemScrollOffset - gapPx > 0f
+        }
+    }
+    val displayedText = remember(text, isLabelVisible) { if (isLabelVisible) text else text.withoutLinks() }
+
+    LyricsSourceLabelText(
+        text = displayedText,
+        textColor = textColor,
+        modifier =
+            modifier
+                .padding(horizontal = 16.dp)
+                .graphicsLayer {
+                    if (listState.firstVisibleItemIndex != 0) {
+                        alpha = 0f
+                        return@graphicsLayer
+                    }
+                    val firstLineTop = anchorPx - listState.firstVisibleItemScrollOffset
+                    val labelTop = firstLineTop - gapPx - size.height
+                    translationY = labelTop
+                    alpha = ((labelTop + size.height) / size.height).coerceIn(0f, 1f)
+                },
+    )
+}
+
+@Composable
+private fun LyricsSourceLabelText(
+    text: AnnotatedString,
+    textColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = textColor.copy(alpha = LYRICS_SOURCE_LABEL_ALPHA),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+private fun lyricsFocusAnchor(viewportHeight: Dp): Dp =
+    minOf(LyricsFocusAnchor, viewportHeight * LYRICS_FOCUS_ANCHOR_MAX_FRACTION)
 
 @Composable
 private fun PlainLyricLineItem(
@@ -769,7 +963,7 @@ private fun LyricsSelectionBottomSheet(
         )
     val selectedCount = selectedLineKeys.size
 
-    ModalBottomSheet(
+    BackAwareModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = moe.rukamori.archivetune.resona.resonaSheetColor(false),
@@ -917,6 +1111,27 @@ private fun ISyncedLine.lineText(): String =
 
 private fun ISyncedLine.selectionKey(text: String = lineText()): String = "$start:$end:${text.hashCode()}"
 
+private fun List<PreparedLyricsLine>.activeLineIndexAt(positionMs: Long): Int {
+    var startedIndex = -1
+    var activeIndex = -1
+    forEachIndexed { index, line ->
+        if (line.startMs <= positionMs) {
+            if (startedIndex < 0 || line.startMs >= this[startedIndex].startMs) startedIndex = index
+            if (positionMs < line.endMs && (activeIndex < 0 || line.startMs >= this[activeIndex].startMs)) {
+                activeIndex = index
+            }
+        }
+    }
+    return if (activeIndex >= 0) activeIndex else startedIndex
+}
+
+private fun PreparedLyricsLine.rendersRightAligned(isWordSynced: Boolean): Boolean {
+    val usesKaraokeAlignment =
+        isWordSynced && (main.words.isNotEmpty() || backgrounds.any { track -> track.words.isNotEmpty() })
+    val alignsEnd = usesKaraokeAlignment && alignment == LyricsLineAlignment.END
+    return alignsEnd != (direction == LyricsTextDirection.RTL)
+}
+
 private fun List<WordTimestamp>.toKaraokeSyllables(phonetics: List<String?>): List<KaraokeSyllable> =
     mapIndexed { index, word ->
         val start = word.startTime.toMilliseconds()
@@ -1041,15 +1256,6 @@ private fun buildLineSyncedLrcLine(
     val translation = providedTranslationTextForEntry(entry).takeUnless { moe.rukamori.archivetune.resona.LyricsDepthBench.noTranslation }
     val normalizedRomanizedText = romanizedText?.trim()?.takeIf { it.isNotEmpty() }
 
-    if (normalizedRomanizedText == null) {
-        return SyncedLine(
-            content = entry.text,
-            translation = translation,
-            start = start,
-            end = end,
-        )
-    }
-
     val syllables =
         buildWrappingKaraokeSyllables(
             content = entry.text,
@@ -1069,23 +1275,26 @@ private fun buildLineSyncedLrcLine(
 
 private fun buildWrappingKaraokeSyllables(
     content: String,
-    romanizedText: String,
+    romanizedText: String?,
     start: Int,
     end: Int,
 ): List<KaraokeSyllable> {
     val contentUnits = content.toLyricsWrappingUnits().ifEmpty { listOf(content) }
-    val phoneticWords = romanizedText.split(Regex("\\s+")).filter(String::isNotEmpty)
-    val phoneticAnchorIndices =
-        contentUnits.indices.filter { index ->
-            contentUnits[index].any(Char::isLetterOrDigit)
-        }
     val phoneticsByUnit = MutableList<String?>(contentUnits.size) { null }
 
-    if (phoneticAnchorIndices.isNotEmpty()) {
-        phoneticWords.forEachIndexed { wordIndex, word ->
-            val anchorIndex = wordIndex * phoneticAnchorIndices.size / phoneticWords.size
-            val unitIndex = phoneticAnchorIndices[anchorIndex]
-            phoneticsByUnit[unitIndex] = listOfNotNull(phoneticsByUnit[unitIndex], word).joinToString(" ")
+    if (romanizedText != null) {
+        val phoneticWords = romanizedText.split(Regex("\\s+")).filter(String::isNotEmpty)
+        val phoneticAnchorIndices =
+            contentUnits.indices.filter { index ->
+                contentUnits[index].any(Char::isLetterOrDigit)
+            }
+
+        if (phoneticAnchorIndices.isNotEmpty() && phoneticWords.isNotEmpty()) {
+            phoneticWords.forEachIndexed { wordIndex, word ->
+                val anchorIndex = wordIndex * phoneticAnchorIndices.size / phoneticWords.size
+                val unitIndex = phoneticAnchorIndices[anchorIndex]
+                phoneticsByUnit[unitIndex] = listOfNotNull(phoneticsByUnit[unitIndex], word).joinToString(" ")
+            }
         }
     }
 

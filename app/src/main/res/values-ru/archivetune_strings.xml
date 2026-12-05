@@ -185,9 +185,7 @@
     <string name="clear_canvas_cache_dialog">Вы уверены что хотите очистить все кешированные обложки?</string>
     <string name="playlist_private_title">Этот плейлист был приватным</string>
     <string name="playlist_private_desc">У вас нет доступа к этому плейлисту.</string>
-    <string name="audio_crossfade_title">Кроссфейд</string>
     <string name="audio_crossfade_description">Плавный переход между песнями за счет затухания и появления звука в конце каждого трека.</string>
-    <string name="audio_crossfade_dialog_title">Длительность кроссфейда</string>
     <string name="copy">Скопировать</string>
     <string name="backup_in_progress">Создаётся резервная копия</string>
     <string name="restore_in_progress">Восстановление с резервной копии</string>
@@ -211,8 +209,6 @@
     <string name="music_recognition_processing">Обработка…</string>
     <string name="music_recognition_listen_again">Послушать ещё раз</string>
     <string name="music_recognition_no_match">Не найдено совпадений</string>
-    <string name="music_recognition_signature_failed">Не удалось сгенерировать подпись</string>
-    <string name="music_recognition_recognition_failed">Ошибка распознавания</string>
     <string name="music_recognition_open_shazam">Открыть Shazam</string>
     <string name="music_recognition_lyrics_preview">Предпросмотр текста</string>
     <string name="music_recognition_permission_title">Разрешение микрофона</string>
@@ -264,7 +260,6 @@
     <string name="lyrics_share_show_cover">Показать обложку альбома</string>
     <string name="lyrics_share_show_cover_desc">Вставить обложку в заголовок экспортируемого изображения.</string>
     <string name="lyrics_share_export_failed">Не удалось создать изображение: %1$s</string>
-    <string name="lyrics_share_export_not_supported">Для обмена изображениями требуется Android 6.0 или новее</string>
     <string name="player_design_v7">Погружение</string>
     <string name="lyrics_sync_offset">Смещение синхронизации текста песни</string>
     <string name="lyrics_romanize_chinese">Романизировать китайский текст</string>
@@ -328,7 +323,6 @@
     <string name="music_recognition_notification_status_processing">ОБРАБАТЫВАЕМ</string>
     <string name="music_recognition_notification_status_result">РЕЗУЛЬТАТ</string>
     <string name="music_recognition_notification_listening_title">Слушаем музыку</string>
-    <string name="music_recognition_notification_listening_text">Захватываем аудио играющие на этом устройстве</string>
     <string name="music_recognition_notification_processing_title">Обрабатываем аудио</string>
     <string name="music_recognition_notification_processing_text">Сверяем отпечаток захваченного аудио</string>
     <string name="music_recognition_notification_artist">Исполнитель: %1$s</string>
@@ -337,10 +331,7 @@
     <string name="music_recognition_notification_release">Выпущено: %1$s</string>
     <string name="music_recognition_notification_label">Издатель: %1$s</string>
     <string name="music_recognition_notification_isrc">МСКФ: %1$s</string>
-    <string name="music_recognition_notification_no_match_title">Не найдено песен</string>
     <string name="music_recognition_notification_no_match_text">Продолжайте проигрывать музыку в хорошем качестве, после чего попробуйте снова.</string>
-    <string name="music_recognition_notification_recording_failed_title">Невозможно получить звук устройства</string>
-    <string name="music_recognition_notification_recording_failed_text">Проигрывающее приложение может блокировать захват звука, или воспроизведение могло остановится.</string>
     <string name="music_recognition_notification_signature_failed_text">Захваченное аудио не содержит достаточно музыки чтобы её определить.</string>
     <string name="music_recognition_notification_recognition_failed_text">Сервис распознавания не смог распознать это аудио. Подождите и попробуйте снова.</string>
     <string name="aod_customize_preview">Превью в реальном времени</string>
@@ -462,7 +453,6 @@
     <string name="playlist_sync_failed">Синхронизация плейлиста не удалась: %1$s</string>
     <string name="lyrics_share_resolution_value">%1$d x %2$d</string>
     <string name="lyrics_line_blur">Размыть строки текста</string>
-    <string name="show_lyrics_player_controls">Показывать элементы управления плеером</string>
     <string name="lyrics_share_style_album_tint">Оттенок альбома</string>
     <string name="lyrics_share_style_frosted_dark">Темный матовый</string>
     <string name="lyrics_share_style_frosted_light">Светлый матовый</string>
@@ -486,15 +476,12 @@
     <string name="arrange_library_chips_desc">Выберите порядок вкладок, отображаемых в вашей библиотеке</string>
     <string name="use_system_language">Использовать системный язык</string>
     <string name="storage_folder">Папка хранилища</string>
-    <string name="storage_folder_pick">Выбрать папку</string>
     <string name="storage_location_sheet_title">Место хранения</string>
     <string name="storage_location_internal">Внутреннее хранилище</string>
     <string name="storage_location_removable">SD-карта</string>
     <string name="storage_location_removable_named">SD-карта %s</string>
     <string name="storage_location_free">%s свободно</string>
     <string name="storage_location_apply">Использовать это хранилище</string>
-    <string name="storage_migration_cache_progress">Перемещение кеша...%1$d%%</string>
-    <string name="storage_migration_downloads_progress">Перемещение загрузок...%1$d%%</string>
     <string name="storage_migration_warning">Предупреждение: Не закрывайте приложение и не выключайте устройство во время этого процесса. Это может привести к потере данных.</string>
     <string name="storage_folder_selected_restart">Папка хранилища сохранена. Приложение перезапустится через 3 секунды.</string>
     <string name="storage_folder_invalid">Выберите допустимую папку.</string>
@@ -543,7 +530,6 @@
     <string name="settings_stats_title">Статистика прослушивания</string>
     <string name="settings_stats_subtitle">Ваши лучшие песни, исполнители и история воспроизведения</string>
     <string name="top_songs">Лучшие песни</string>
-    <string name="top_albums">Лучшие альбомы</string>
     <string name="year_in_music_top_track">Ваш лучший трек</string>
     <string name="year_in_music_empty_title">Пока нечего обозревать</string>
     <string name="year_in_music_empty_subtitle">Слушайте больше музыки в %d году, и ваш обзор появится здесь.</string>

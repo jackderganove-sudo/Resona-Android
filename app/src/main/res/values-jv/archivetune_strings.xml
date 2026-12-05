@@ -6,8 +6,6 @@
     <string name="music_recognition_processing">Memproses…</string>
     <string name="music_recognition_listen_again">Rungokake lagi</string>
     <string name="music_recognition_no_match">Ora ana kecocokan yang ditemukan</string>
-    <string name="music_recognition_signature_failed">Ora bisa membuat tanda tangan</string>
-    <string name="music_recognition_recognition_failed">Pengenalan gagal</string>
     <string name="music_recognition_open_shazam">Buka Shazam</string>
     <string name="music_recognition_lyrics_preview">Pratinjau lirik</string>
     <string name="music_recognition_permission_title">Idin mikrofon</string>
@@ -178,7 +176,6 @@
     <string name="lyrics_share_show_cover">Tampilake sampul album</string>
     <string name="lyrics_share_show_cover_desc">Sertakan sampul di header gambar yang diekspor.</string>
     <string name="lyrics_share_export_failed">Gagal membuat gambar: %1$s</string>
-    <string name="lyrics_share_export_not_supported">Berbagi gambar memerlukan Android 6.0 atau lebih baru</string>
     <string name="more_options">Opsi lainnya</string>
     <string name="remove_from_cache">Busak dari cache</string>
     <string name="select">Pilih semua</string>
@@ -333,9 +330,7 @@
     <plurals name="seconds">
         <item quantity="other">%d detik</item>
     </plurals>
-    <string name="audio_crossfade_title">Crossfade</string>
     <string name="audio_crossfade_description">Memudar keluar lagu saat ini seiring lagu sabanjure memudar masuk.</string>
-    <string name="audio_crossfade_dialog_title">Durasi crossfade</string>
     <string name="audio_crossfade_seconds">%1$s dtk</string>
     <string name="crossfade_gapless_title">Lewati album tanpa jeda</string>
     <string name="crossfade_gapless_description">Jangan gunakan crossfade untuk lagu berurutan dari album yang sama.</string>

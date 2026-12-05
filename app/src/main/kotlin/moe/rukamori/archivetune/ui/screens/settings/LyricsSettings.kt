@@ -71,7 +71,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.constants.DefaultLyricsSyncOffsetMode
 import moe.rukamori.archivetune.constants.LyricsClickKey
+import moe.rukamori.archivetune.constants.LyricsGlobalSyncOffsetKey
 import moe.rukamori.archivetune.constants.LyricsLineBlurKey
 import moe.rukamori.archivetune.constants.LyricsLineSpacingKey
 import moe.rukamori.archivetune.constants.LyricsMode
@@ -83,6 +85,9 @@ import moe.rukamori.archivetune.constants.LyricsRomanizeJapaneseKey
 import moe.rukamori.archivetune.constants.LyricsRomanizeKoreanKey
 import moe.rukamori.archivetune.constants.LyricsRomanizeOtherLanguagesKey
 import moe.rukamori.archivetune.constants.LyricsScrollKey
+import moe.rukamori.archivetune.constants.LyricsSyncOffsetLimitMs
+import moe.rukamori.archivetune.constants.LyricsSyncOffsetMode
+import moe.rukamori.archivetune.constants.LyricsSyncOffsetModeKey
 import moe.rukamori.archivetune.constants.LyricsTextSizeKey
 import moe.rukamori.archivetune.constants.PaxsenixApiKeyKey
 import moe.rukamori.archivetune.constants.PreferredLyricsProvider
@@ -94,11 +99,13 @@ import moe.rukamori.archivetune.ui.component.ActionPromptDialog
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.LyricsSyncOffsetDialog
 import moe.rukamori.archivetune.ui.component.MultiSelectListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.component.TextFieldDialog
+import moe.rukamori.archivetune.ui.component.formatLyricsSyncOffset
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -151,10 +158,13 @@ fun LyricsSettings(
 
     val (lyricsClick, onLyricsClickChange) = rememberPreference(LyricsClickKey, defaultValue = true)
     val (lyricsScroll, onLyricsScrollChange) = rememberPreference(LyricsScrollKey, defaultValue = true)
-    val (resonaLyricsBlur, onResonaLyricsBlurChange) = rememberPreference(moe.rukamori.archivetune.resona.ResonaLyricsBlurKey, defaultValue = true)
     val (lyricsTextSize, onLyricsTextSizeChange) = rememberPreference(LyricsTextSizeKey, defaultValue = 26f)
     val (lyricsLineSpacing, onLyricsLineSpacingChange) = rememberPreference(LyricsLineSpacingKey, defaultValue = 1.3f)
     val (lyricsMode, onLyricsModeChange) = rememberEnumPreference(LyricsModeKey, defaultValue = LyricsMode.ENHANCED)
+    val (lyricsSyncOffsetMode, onLyricsSyncOffsetModeChange) =
+        rememberEnumPreference(LyricsSyncOffsetModeKey, defaultValue = DefaultLyricsSyncOffsetMode)
+    val (lyricsGlobalSyncOffset, onLyricsGlobalSyncOffsetChange) = rememberPreference(LyricsGlobalSyncOffsetKey, defaultValue = 0)
+    val globalSyncOffsetMs = lyricsGlobalSyncOffset.coerceIn(-LyricsSyncOffsetLimitMs, LyricsSyncOffsetLimitMs)
     val (paxsenixApiKey, onPaxsenixApiKeyChange) =
         rememberPreference(
             key = PaxsenixApiKeyKey,
@@ -202,6 +212,20 @@ fun LyricsSettings(
                 PaxsenixLyrics.setApiKey(normalizedValue)
             },
             onDismiss = { showPaxsenixApiKeyDialog = false },
+        )
+    }
+
+    var showGlobalSyncOffsetDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showGlobalSyncOffsetDialog) {
+        LyricsSyncOffsetDialog(
+            initialOffsetMs = globalSyncOffsetMs,
+            supportingText = stringResource(R.string.lyrics_sync_offset_applies_global),
+            onDismiss = { showGlobalSyncOffsetDialog = false },
+            onConfirm = { offsetMs ->
+                onLyricsGlobalSyncOffsetChange(offsetMs)
+                showGlobalSyncOffsetDialog = false
+            },
         )
     }
 
@@ -404,27 +428,16 @@ fun LyricsSettings(
                 )
             }
 
-            // Resona: lyrics blur (round 12), on by default like the iPad.
+            // Resona (round 13): one switch for the line blur in every lyrics mode – ArchiveTune 16.1
+            // blurs lines in the default mode too, so Resona's own switch (round 12) is merged into it.
             item {
                 SwitchPreference(
-                    title = { Text(stringResource(R.string.resona_lyrics_blur)) },
+                    title = { Text(stringResource(R.string.lyrics_line_blur)) },
                     description = stringResource(R.string.resona_lyrics_blur_desc),
                     icon = { Icon(painterResource(R.drawable.lyrics), null) },
-                    checked = resonaLyricsBlur,
-                    onCheckedChange = onResonaLyricsBlurChange,
+                    checked = lyricsLineBlur,
+                    onCheckedChange = onLyricsLineBlurChange,
                 )
-            }
-
-            // Resona: only the V2 mode blurs lines; the default mode has no blur.
-            if (lyricsMode == LyricsMode.V2) {
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.lyrics_line_blur)) },
-                        icon = { Icon(painterResource(R.drawable.lyrics), null) },
-                        checked = lyricsLineBlur,
-                        onCheckedChange = onLyricsLineBlurChange,
-                    )
-                }
             }
 
             item {
@@ -442,6 +455,40 @@ fun LyricsSettings(
                     description = "${String.format("%.1f", lyricsLineSpacing)}x",
                     icon = { Icon(painterResource(R.drawable.text_fields), null) },
                     onClick = { showLyricsLineSpacingDialog = true },
+                )
+            }
+        }
+
+        PreferenceGroup(title = stringResource(R.string.lyrics_sync_offset)) {
+            item {
+                EnumListPreference(
+                    title = { Text(stringResource(R.string.lyrics_sync_offset_mode)) },
+                    icon = { Icon(painterResource(R.drawable.speed), null) },
+                    selectedValue = lyricsSyncOffsetMode,
+                    onValueSelected = onLyricsSyncOffsetModeChange,
+                    valueText = {
+                        when (it) {
+                            LyricsSyncOffsetMode.GLOBAL -> stringResource(R.string.lyrics_sync_offset_mode_global)
+                            LyricsSyncOffsetMode.PER_SONG -> stringResource(R.string.lyrics_sync_offset_mode_per_song)
+                        }
+                    },
+                )
+            }
+
+            item {
+                val isGlobalMode = lyricsSyncOffsetMode == LyricsSyncOffsetMode.GLOBAL
+
+                PreferenceEntry(
+                    title = { Text(stringResource(R.string.lyrics_global_sync_offset)) },
+                    description =
+                        if (isGlobalMode) {
+                            formatLyricsSyncOffset(globalSyncOffsetMs)
+                        } else {
+                            stringResource(R.string.lyrics_global_sync_offset_global_only)
+                        },
+                    icon = { Icon(painterResource(R.drawable.speed), null) },
+                    onClick = { showGlobalSyncOffsetDialog = true },
+                    isEnabled = isGlobalMode,
                 )
             }
         }
@@ -617,6 +664,7 @@ private fun PreferredLyricsProvider.enableLabel(): String = stringResource(
         PreferredLyricsProvider.BETTER_LYRICS_PORTATO -> R.string.enable_betterlyrics_portato
         PreferredLyricsProvider.YOULY_PLUS -> R.string.enable_youlyplus_lyrics
         PreferredLyricsProvider.BINIMUM -> R.string.enable_binimum_lyrics
+        PreferredLyricsProvider.LRC_RED -> R.string.enable_lrcred_lyrics
         PreferredLyricsProvider.LRCLIB -> R.string.enable_lrclib
         PreferredLyricsProvider.KUGOU -> R.string.enable_kugou
         PreferredLyricsProvider.MEGALOBIZ -> R.string.enable_megalobiz_lyrics
@@ -640,6 +688,7 @@ private fun PreferredLyricsProvider.displayName(): String =
         PreferredLyricsProvider.BETTER_LYRICS_PORTATO -> "BetterLyrics Portato"
         PreferredLyricsProvider.YOULY_PLUS -> "YouLyPlus"
         PreferredLyricsProvider.BINIMUM -> stringResource(R.string.binimum_lyrics)
+        PreferredLyricsProvider.LRC_RED -> "lrc.red"
         PreferredLyricsProvider.SIMPMUSIC -> "SimpMusic"
         PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC -> stringResource(R.string.paxsenix_apple_music)
         PreferredLyricsProvider.PAXSENIX_SPOTIFY -> stringResource(R.string.paxsenix_spotify)

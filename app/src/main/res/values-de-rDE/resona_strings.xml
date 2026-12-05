@@ -591,6 +591,7 @@
     <string name="resona_stick_cover_test">Cover-Test-Ordner</string>
     <string name="resona_stick_cover_test_desc">Legt einen Song in fünf Cover-Varianten nach Music/Cover-Test… (a M4A, b folder.jpg, c cover.jpg, d MP3, e FLAC). Ausschalten entfernt sie beim nächsten Abgleich.</string>
     <string name="resona_share_error_log">Fehlerprotokoll teilen</string>
+    <string name="resona_share_error_log_summary">Wiedergabefehler mit Zeit, Client und HTTP-Status – ohne Kontodaten</string>
     <string name="resona_retry">Erneut versuchen</string>
     <string name="resona_error_refused">YouTube hat den Stream für alle ausprobierten App-Profile abgelehnt. Das legt sich meist nach ein paar Stunden.</string>
     <!-- EQ per output device (round 12) -->
@@ -611,4 +612,6 @@
     <string name="resona_eta_minutes">noch ca. %1$d min</string>
     <string name="resona_eta_seconds">noch ca. %1$d s</string>
     <string name="resona_download_mb">%1$s von %2$s MB</string>
+    <string name="resona_top_mixes_unreadable">Die KI hat geantwortet, aber daraus ließ sich kein Mix lesen. Versuch es noch einmal oder wähl in Einstellungen → KI-Integration ein anderes Modell.</string>
+    <string name="resona_top_mixes_network">keine Verbindung zum KI-Anbieter</string>
 </resources>

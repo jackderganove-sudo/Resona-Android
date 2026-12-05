@@ -19,10 +19,13 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +66,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,6 +87,7 @@ import moe.rukamori.archivetune.constants.DefaultLibraryFilterOrderPreference
 import moe.rukamori.archivetune.constants.DefaultOpenTabKey
 import moe.rukamori.archivetune.constants.DisableAnimationsKey
 import moe.rukamori.archivetune.constants.DisableBlurKey
+import moe.rukamori.archivetune.constants.DynamicAlbumArtThemeKey
 import moe.rukamori.archivetune.constants.DynamicThemeKey
 import moe.rukamori.archivetune.constants.FontPreferenceKey
 import moe.rukamori.archivetune.constants.ForceHighRefreshRateKey
@@ -118,7 +123,6 @@ import moe.rukamori.archivetune.constants.SliderStyleKey
 import moe.rukamori.archivetune.constants.SwipeSensitivityKey
 import moe.rukamori.archivetune.constants.SwipeThumbnailKey
 import moe.rukamori.archivetune.constants.SwipeToSongKey
-import moe.rukamori.archivetune.constants.ThumbnailCornerRadiusKey
 import moe.rukamori.archivetune.constants.WallpaperExtractionFailedKey
 import moe.rukamori.archivetune.constants.toLibraryFilterOrder
 import moe.rukamori.archivetune.constants.toLibraryFilterPreference
@@ -127,6 +131,7 @@ import moe.rukamori.archivetune.constants.toPlaylistTagPreference
 import moe.rukamori.archivetune.ui.component.DefaultDialog
 import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.isGlassBackgroundSupported
 import moe.rukamori.archivetune.ui.component.LibraryChipOrderDialog
 import moe.rukamori.archivetune.ui.component.ListPreference
 import moe.rukamori.archivetune.ui.component.PlaylistTagOrderDialog
@@ -162,6 +167,11 @@ fun AppearanceSettings(navController: NavController) {
             DynamicThemeKey,
             defaultValue = true,
         )
+    val (dynamicAlbumArtTheme, onDynamicAlbumArtThemeChange) =
+        rememberPreference(
+            DynamicAlbumArtThemeKey,
+            defaultValue = true,
+        )
     val (wallpaperExtractionFailed) =
         rememberPreference(
             WallpaperExtractionFailedKey,
@@ -191,11 +201,6 @@ fun AppearanceSettings(navController: NavController) {
         rememberPreference(
             HidePlayerThumbnailKey,
             defaultValue = false,
-        )
-    val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
-        rememberPreference(
-            key = ThumbnailCornerRadiusKey,
-            defaultValue = 16f, // default dp
         )
     val (cropThumbnailToSquare, onCropThumbnailToSquareChange) =
         rememberPreference(
@@ -404,6 +409,30 @@ fun AppearanceSettings(navController: NavController) {
         PlayerBackgroundStyle.entries.filter {
             it != PlayerBackgroundStyle.BLUR || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         }
+    val availableMiniPlayerBackgroundStyles =
+        remember {
+            MiniPlayerBackgroundStyle.entries.filter {
+                it != MiniPlayerBackgroundStyle.GLASS || isGlassBackgroundSupported
+            }
+        }
+    val availableNavigationBarBackgroundStyles =
+        remember {
+            NavigationBarBackgroundStyle.entries.filter {
+                it != NavigationBarBackgroundStyle.GLASS || isGlassBackgroundSupported
+            }
+        }
+    val displayedMiniPlayerBackground =
+        if (miniPlayerBackground == MiniPlayerBackgroundStyle.GLASS && !isGlassBackgroundSupported) {
+            MiniPlayerBackgroundStyle.BLUR
+        } else {
+            miniPlayerBackground
+        }
+    val displayedNavigationBarBackground =
+        if (navigationBarBackground == NavigationBarBackgroundStyle.GLASS && !isGlassBackgroundSupported) {
+            NavigationBarBackgroundStyle.BLUR
+        } else {
+            navigationBarBackground
+        }
     val availableLyricsBackgroundStyles =
         remember {
             listOf(
@@ -419,9 +448,21 @@ fun AppearanceSettings(navController: NavController) {
             PlayerDesignStyle.V8,
             PlayerDesignStyle.V9,
             PlayerDesignStyle.V10,
+            PlayerDesignStyle.V11,
             -> false
 
             else -> true
+        }
+    val isPlayerSliderStyleEnabled =
+        when (playerDesignStyle) {
+            PlayerDesignStyle.V1,
+            PlayerDesignStyle.V2,
+            PlayerDesignStyle.V3,
+            PlayerDesignStyle.V4,
+            PlayerDesignStyle.V6,
+            -> true
+
+            else -> false
         }
     val isVolumeBarSupported =
         playerDesignStyle == PlayerDesignStyle.V7 ||
@@ -464,8 +505,8 @@ fun AppearanceSettings(navController: NavController) {
             defaultValue = moe.rukamori.archivetune.resona.ResonaGradientMode.CANVAS,
         )
 
-    LaunchedEffect(isPlayerStyleCustomizationEnabled) {
-        if (!isPlayerStyleCustomizationEnabled) {
+    LaunchedEffect(isPlayerSliderStyleEnabled) {
+        if (!isPlayerSliderStyleEnabled) {
             showSliderOptionDialog = false
         }
     }
@@ -477,7 +518,7 @@ fun AppearanceSettings(navController: NavController) {
         )
     }
 
-    if (showSliderOptionDialog && isPlayerStyleCustomizationEnabled) {
+    if (showSliderOptionDialog && isPlayerSliderStyleEnabled) {
         val sliderStyles =
             remember {
                 listOf(
@@ -590,7 +631,8 @@ fun AppearanceSettings(navController: NavController) {
             PreferenceGroup(title = stringResource(R.string.theme)) {
                 item {
                     SwitchPreference(
-                        title = { Text(stringResource(R.string.enable_dynamic_theme)) },
+                        title = { Text(stringResource(R.string.system_dynamic_theme)) },
+                        description = stringResource(R.string.system_dynamic_theme_desc),
                         icon = { Icon(painterResource(R.drawable.palette), null) },
                         checked = dynamicTheme,
                         onCheckedChange = onDynamicThemeChange,
@@ -629,6 +671,16 @@ fun AppearanceSettings(navController: NavController) {
                         description = stringResource(R.string.customize_theme_colors),
                         icon = { Icon(painterResource(R.drawable.format_paint), null) },
                         onClick = { navController.navigate("settings/appearance/palette_picker") },
+                    )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.album_art_dynamic_theme)) },
+                        description = stringResource(R.string.album_art_dynamic_theme_desc),
+                        icon = { Icon(painterResource(R.drawable.album), null) },
+                        checked = dynamicAlbumArtTheme,
+                        onCheckedChange = onDynamicAlbumArtThemeChange,
                     )
                 }
 
@@ -805,6 +857,7 @@ fun AppearanceSettings(navController: NavController) {
                                 PlayerDesignStyle.V8 -> stringResource(R.string.player_design_v8)
                                 PlayerDesignStyle.V9 -> stringResource(R.string.player_design_v9)
                                 PlayerDesignStyle.V10 -> stringResource(R.string.player_design_v10)
+                                PlayerDesignStyle.V11 -> stringResource(R.string.player_design_v11)
                             }
                         },
                     )
@@ -872,10 +925,11 @@ fun AppearanceSettings(navController: NavController) {
                 }
 
                 item {
-                    EnumListPreference(
+                    ListPreference(
                         title = { Text(stringResource(R.string.mini_player_background_style)) },
                         icon = { Icon(painterResource(R.drawable.gradient), null) },
-                        selectedValue = miniPlayerBackground,
+                        selectedValue = displayedMiniPlayerBackground,
+                        values = availableMiniPlayerBackgroundStyles,
                         onValueSelected = onMiniPlayerBackgroundSelected,
                         valueText = {
                             when (it) {
@@ -891,10 +945,11 @@ fun AppearanceSettings(navController: NavController) {
                 }
 
                 item {
-                    EnumListPreference(
+                    ListPreference(
                         title = { Text(stringResource(R.string.navigation_bar_background_style)) },
                         icon = { Icon(painterResource(R.drawable.gradient), null) },
-                        selectedValue = navigationBarBackground,
+                        selectedValue = displayedNavigationBarBackground,
+                        values = availableNavigationBarBackgroundStyles,
                         isEnabled = navigationBarMode != NavigationBarMode.APPLE_MUSIC,
                         description = if (navigationBarMode == NavigationBarMode.APPLE_MUSIC) {
                             stringResource(R.string.navigation_bar_background_apple_music)
@@ -994,7 +1049,7 @@ fun AppearanceSettings(navController: NavController) {
                         onClick = {
                             showSliderOptionDialog = true
                         },
-                        isEnabled = isPlayerStyleCustomizationEnabled,
+                        isEnabled = isPlayerSliderStyleEnabled,
                     )
                 }
 
@@ -1297,9 +1352,7 @@ private fun SliderStyleOptionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var sliderValue by remember {
-        mutableFloatStateOf(0.5f)
-    }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1312,22 +1365,45 @@ private fun SliderStyleOptionCard(
                     1.dp,
                     if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                     RoundedCornerShape(16.dp),
-                ).clickable(onClick = onClick)
-                .padding(16.dp),
+                ).clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                ).padding(16.dp),
     ) {
-        StyledPlaybackSlider(
-            sliderStyle = sliderStyle,
-            value = sliderValue,
-            valueRange = 0f..1f,
-            onValueChange = { sliderValue = it },
-            onValueChangeFinished = {},
-            activeColor = MaterialTheme.colorScheme.primary,
-            isPlaying = true,
+        Box(
+            contentAlignment = Alignment.Center,
             modifier =
                 Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-        )
+        ) {
+            StyledPlaybackSlider(
+                sliderStyle = sliderStyle,
+                value = 0.5f,
+                valueRange = 0f..1f,
+                onValueChange = {},
+                onValueChangeFinished = {},
+                activeColor = MaterialTheme.colorScheme.primary,
+                isPlaying = true,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clearAndSetSemantics {},
+            )
+
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .clearAndSetSemantics {}
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick,
+                        ),
+            )
+        }
 
         Text(
             text = sliderStyleLabel(sliderStyle),

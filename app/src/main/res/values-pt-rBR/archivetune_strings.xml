@@ -7,8 +7,6 @@
     <string name="music_recognition_processing">Processando…</string>
     <string name="music_recognition_listen_again">Ouvir novamente</string>
     <string name="music_recognition_no_match">Nenhuma correspondência encontrada</string>
-    <string name="music_recognition_signature_failed">Não foi possível gerar uma assinatura</string>
-    <string name="music_recognition_recognition_failed">Falha no reconhecimento</string>
     <string name="music_recognition_open_shazam">Abrir Shazam</string>
     <string name="music_recognition_lyrics_preview">Prévia da letra</string>
     <string name="music_recognition_permission_title">Permissão do microfone</string>
@@ -201,7 +199,6 @@
     <string name="lyrics_share_style_deep_blur">Desfoque profundo</string>
     <string name="lyrics_share_style_vivid_glow">Brilho vívido</string>
     <string name="lyrics_share_export_failed">Falha ao criar imagem: %1$s</string>
-    <string name="lyrics_share_export_not_supported">Compartilhamento de imagem requer Android 6.0 ou mais recente</string>
     <string name="more_options">Mais opções</string>
     <string name="remove_from_cache">Remover do cache</string>
     <string name="select">Selecionar tudo</string>
@@ -311,15 +308,12 @@
     <string name="auto_download_on_like_desc">Baixar músicas automaticamente quando você as curtir</string>
     <string name="swipe_sensitivity">Sensibilidade do deslize do mini player</string>
     <string name="storage_folder">Pasta de armazenamento</string>
-    <string name="storage_folder_pick">Escolher pasta</string>
     <string name="storage_location_sheet_title">Local de armazenamento</string>
     <string name="storage_location_internal">Armazenamento interno</string>
     <string name="storage_location_removable">Cartão SD</string>
     <string name="storage_location_removable_named">Cartão SD %s</string>
     <string name="storage_location_free">%s livre</string>
     <string name="storage_location_apply">Usar este armazenamento</string>
-    <string name="storage_migration_cache_progress">Movendo cache...%1$d%%</string>
-    <string name="storage_migration_downloads_progress">Movendo downloads...%1$d%%</string>
     <string name="storage_migration_warning">Aviso: não feche o app nem desligue o dispositivo durante este processo. Fazer isso pode causar perda de dados.</string>
     <string name="storage_folder_selected_restart">Pasta de armazenamento salva. O app será reiniciado em 3 segundos.</string>
     <string name="storage_folder_invalid">Selecione uma pasta válida.</string>
@@ -388,9 +382,7 @@
         <item quantity="many">%d segundos</item>
         <item quantity="other">%d segundos</item>
     </plurals>
-    <string name="audio_crossfade_title">Crossfade</string>
     <string name="audio_crossfade_description">Sobrepor a próxima música enquanto a música atual desaparece.</string>
-    <string name="audio_crossfade_dialog_title">Duração do crossfade</string>
     <string name="audio_crossfade_seconds">%1$s s</string>
     <string name="crossfade_gapless_title">Ignorar álbuns sem intervalo</string>
     <string name="crossfade_gapless_description">Não aplicar crossfade em músicas consecutivas do mesmo álbum.</string>
@@ -414,7 +406,6 @@
     <string name="settings_stats_title">Estatísticas de escuta</string>
     <string name="settings_stats_subtitle">Suas principais músicas, artistas e histórico de reprodução</string>
     <string name="top_songs">Principais músicas</string>
-    <string name="top_albums">Principais álbuns</string>
     <string name="year_in_music">Ano na música</string>
     <string name="top_artists">Principais artistas</string>
     <string name="share_summary">Compartilhar resumo</string>
@@ -562,7 +553,6 @@
     <string name="music_recognition_notification_status_processing">PROCESSANDO</string>
     <string name="music_recognition_notification_status_result">RESULTADO</string>
     <string name="music_recognition_notification_listening_title">Ouvindo música</string>
-    <string name="music_recognition_notification_listening_text">Capturando o áudio que está sendo reproduzido neste dispositivo</string>
     <string name="music_recognition_notification_processing_title">Processando áudio</string>
     <string name="music_recognition_notification_processing_text">Comparação da impressão digital de áudio capturada</string>
     <string name="music_recognition_notification_artist">Artista: %1$s</string>
@@ -571,13 +561,9 @@
     <string name="music_recognition_notification_release">Lançada em: %1$s</string>
     <string name="music_recognition_notification_label">Gravadora: %1$s</string>
     <string name="music_recognition_notification_isrc">ISRC: %1$s</string>
-    <string name="music_recognition_notification_no_match_title">Nenhuma música encontrada</string>
     <string name="music_recognition_notification_no_match_text">Deixe a música tocando com clareza e tente o reconhecimento novamente.</string>
-    <string name="music_recognition_notification_recording_failed_title">Não foi possível capturar o áudio do dispositivo</string>
-    <string name="music_recognition_notification_recording_failed_text">O aplicativo em execução pode estar bloqueando a captura de áudio, ou a reprodução pode ter sido interrompida.</string>
     <string name="music_recognition_notification_signature_failed_text">O áudio capturado não continha música suficiente para ser identificado.</string>
     <string name="music_recognition_notification_recognition_failed_text">O serviço de reconhecimento não conseguiu identificar este áudio. Tente novamente daqui a pouco.</string>
-    <string name="show_lyrics_player_controls">Mostrar controles do player</string>
     <string name="block_artist">Bloquear artista</string>
     <string name="unblock_artist">Desbloquear artista</string>
     <string name="stats_top_songs">Top músicas</string>

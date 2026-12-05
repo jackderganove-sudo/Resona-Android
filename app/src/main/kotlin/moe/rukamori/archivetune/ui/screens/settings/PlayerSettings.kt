@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -36,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.google.common.collect.ImmutableList
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
+import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.ArtistSeparatorsKey
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
@@ -45,9 +48,8 @@ import moe.rukamori.archivetune.constants.AudioQualityKey
 import moe.rukamori.archivetune.constants.AutoDownloadOnLikeKey
 import moe.rukamori.archivetune.constants.AutoSkipNextOnErrorKey
 import moe.rukamori.archivetune.constants.AutoStartOnBluetoothKey
-import moe.rukamori.archivetune.constants.CrossfadeDurationKey
 import moe.rukamori.archivetune.constants.CrossfadeEnabledKey
-import moe.rukamori.archivetune.constants.CrossfadeGaplessKey
+import moe.rukamori.archivetune.constants.DEFAULT_USB_DAC_VOLUME_PERCENT
 import moe.rukamori.archivetune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderEnabledKey
 import moe.rukamori.archivetune.constants.ExternalDownloaderPackageKey
@@ -55,14 +57,24 @@ import moe.rukamori.archivetune.constants.HISTORY_DURATION_DEFAULT
 import moe.rukamori.archivetune.constants.HistoryDuration
 import moe.rukamori.archivetune.constants.PauseOnDeviceMuteKey
 import moe.rukamori.archivetune.constants.PermanentShuffleKey
+import moe.rukamori.archivetune.constants.PlayVideoAsOfficialAudioKey
 import moe.rukamori.archivetune.constants.PersistentQueueKey
 import moe.rukamori.archivetune.constants.SeekExtraSeconds
 import moe.rukamori.archivetune.constants.SkipSilenceKey
+import moe.rukamori.archivetune.constants.SmartMixStyleKey
 import moe.rukamori.archivetune.constants.StopMusicOnTaskClearKey
+import moe.rukamori.archivetune.constants.UsbBitPerfectDriver
+import moe.rukamori.archivetune.constants.UsbBitPerfectDriverKey
+import moe.rukamori.archivetune.constants.UsbBitPerfectFixedVolumeKey
+import moe.rukamori.archivetune.constants.UsbBitPerfectKey
+import moe.rukamori.archivetune.constants.UsbDacVolumeKey
 import moe.rukamori.archivetune.constants.WakelockKey
+import moe.rukamori.archivetune.playback.SmartMixStyle
+import moe.rukamori.archivetune.playback.bitperfect.BitPerfectFallback
+import moe.rukamori.archivetune.playback.bitperfect.BitPerfectOutput
+import moe.rukamori.archivetune.playback.bitperfect.BitPerfectStatus
 import moe.rukamori.archivetune.sponsorblock.DEFAULT_SPONSOR_BLOCK_API_URL
 import moe.rukamori.archivetune.ui.component.ArtistSeparatorsDialog
-import moe.rukamori.archivetune.ui.component.CrossfadeSliderPreference
 import moe.rukamori.archivetune.ui.component.EnumListPreference
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.MultiSelectListPreference
@@ -72,6 +84,7 @@ import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.PreferenceGroupScope
 import moe.rukamori.archivetune.ui.component.SliderPreference
 import moe.rukamori.archivetune.ui.component.SwitchPreference
+import moe.rukamori.archivetune.ui.component.smartMixStyleLabel
 import moe.rukamori.archivetune.ui.component.TextFieldDialog
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.rememberEnumPreference
@@ -81,6 +94,7 @@ import moe.rukamori.archivetune.viewmodels.PlaybackPerformanceSettingsViewModel
 import moe.rukamori.archivetune.viewmodels.SponsorBlockCategoryUiModel
 import moe.rukamori.archivetune.viewmodels.SponsorBlockSettingsScreenState
 import moe.rukamori.archivetune.viewmodels.SponsorBlockSettingsViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,6 +163,11 @@ fun PlayerSettings(navController: NavController) {
             AudioQualityKey,
             defaultValue = AudioQuality.AUTO,
         )
+    val (playVideoAsOfficialAudio, onPlayVideoAsOfficialAudioChange) =
+        rememberPreference(
+            PlayVideoAsOfficialAudioKey,
+            defaultValue = false,
+        )
     val (persistentQueue, onPersistentQueueChange) =
         rememberPreference(
             PersistentQueueKey,
@@ -174,6 +193,28 @@ fun PlayerSettings(navController: NavController) {
             AudioOffload,
             defaultValue = false,
         )
+    val (usbBitPerfect, onUsbBitPerfectChange) =
+        rememberPreference(
+            UsbBitPerfectKey,
+            defaultValue = false,
+        )
+    val (usbBitPerfectDriver, onUsbBitPerfectDriverChange) =
+        rememberEnumPreference(
+            UsbBitPerfectDriverKey,
+            defaultValue = UsbBitPerfectDriver.ANDROID,
+        )
+    val (usbBitPerfectFixedVolume, onUsbBitPerfectFixedVolumeChange) =
+        rememberPreference(
+            UsbBitPerfectFixedVolumeKey,
+            defaultValue = false,
+        )
+    val (usbDacVolume, onUsbDacVolumeChange) =
+        rememberPreference(
+            UsbDacVolumeKey,
+            defaultValue = DEFAULT_USB_DAC_VOLUME_PERCENT,
+        )
+    val usbDirectDriverActive =
+        usbBitPerfect && (!BitPerfectOutput.isMixerSupported || usbBitPerfectDriver == UsbBitPerfectDriver.DIRECT)
 
     val (seekExtraSeconds, onSeekExtraSeconds) =
         rememberPreference(
@@ -225,16 +266,10 @@ fun PlayerSettings(navController: NavController) {
             CrossfadeEnabledKey,
             defaultValue = false,
         )
-    val (crossfadeDurationSeconds, onCrossfadeDurationSecondsChange) =
-        rememberPreference(
-            CrossfadeDurationKey,
-            defaultValue = 5f,
-        )
-    val (crossfadeGapless, onCrossfadeGaplessChange) =
-        rememberPreference(
-            CrossfadeGaplessKey,
-            defaultValue = true,
-        )
+    val smartMixStyle by rememberEnumPreference(
+        SmartMixStyleKey,
+        defaultValue = SmartMixStyle.SMOOTH,
+    )
 
     val (artistSeparators, onArtistSeparatorsChange) =
         rememberPreference(
@@ -339,6 +374,16 @@ fun PlayerSettings(navController: NavController) {
                     )
                 }
 
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.play_video_as_official_audio)) },
+                        description = stringResource(R.string.play_video_as_official_audio_desc),
+                        icon = { Icon(painterResource(R.drawable.music_note), null) },
+                        checked = playVideoAsOfficialAudio,
+                        onCheckedChange = onPlayVideoAsOfficialAudioChange,
+                    )
+                }
+
                 playbackPerformancePreferences(
                     state = playbackPerformanceSettingsState,
                     onLowDataModeChange = onLowDataModeChange,
@@ -356,36 +401,16 @@ fun PlayerSettings(navController: NavController) {
                 }
 
                 item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.audio_crossfade_title)) },
-                        description = stringResource(R.string.audio_crossfade_description),
+                    PreferenceEntry(
+                        title = { Text(stringResource(R.string.smart_mix_title)) },
+                        description =
+                            if (crossfadeEnabled) {
+                                stringResource(R.string.smart_mix_entry_on, smartMixStyleLabel(smartMixStyle))
+                            } else {
+                                stringResource(R.string.smart_mix_summary)
+                            },
                         icon = { Icon(painterResource(R.drawable.animation), null) },
-                        checked = crossfadeEnabled,
-                        onCheckedChange = { enabled ->
-                            if (enabled) {
-                                onAudioOffloadChange(false)
-                            }
-                            onCrossfadeEnabledChange(enabled)
-                        },
-                    )
-                }
-
-                item {
-                    CrossfadeSliderPreference(
-                        valueSeconds = crossfadeDurationSeconds,
-                        onValueChange = onCrossfadeDurationSecondsChange,
-                        isEnabled = crossfadeEnabled,
-                    )
-                }
-
-                item {
-                    SwitchPreference(
-                        title = { Text(stringResource(R.string.crossfade_gapless_title)) },
-                        description = stringResource(R.string.crossfade_gapless_description),
-                        icon = { Icon(painterResource(R.drawable.fast_forward), null) },
-                        checked = crossfadeGapless,
-                        onCheckedChange = onCrossfadeGaplessChange,
-                        isEnabled = crossfadeEnabled,
+                        onClick = { navController.navigate(SMART_MIX_SETTINGS_ROUTE) },
                     )
                 }
 
@@ -422,6 +447,63 @@ fun PlayerSettings(navController: NavController) {
                             }
                         },
                     )
+                }
+
+                item {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.usb_bit_perfect)) },
+                        description = stringResource(R.string.usb_bit_perfect_desc),
+                        icon = { Icon(Icons.Rounded.Usb, null) },
+                        checked = usbBitPerfect,
+                        onCheckedChange = onUsbBitPerfectChange,
+                    )
+                }
+
+                item(visible = usbBitPerfect && BitPerfectOutput.isMixerSupported) {
+                    EnumListPreference(
+                        title = { Text(stringResource(R.string.usb_bit_perfect_driver)) },
+                        description = stringResource(R.string.usb_bit_perfect_driver_desc),
+                        icon = { Icon(painterResource(R.drawable.tune), null) },
+                        selectedValue = usbBitPerfectDriver,
+                        onValueSelected = onUsbBitPerfectDriverChange,
+                        valueText = {
+                            when (it) {
+                                UsbBitPerfectDriver.ANDROID -> stringResource(R.string.usb_bit_perfect_driver_android)
+                                UsbBitPerfectDriver.DIRECT -> stringResource(R.string.usb_bit_perfect_driver_direct)
+                            }
+                        },
+                    )
+                }
+
+                item(visible = usbDirectDriverActive) {
+                    val context = LocalContext.current
+                    val volumeText =
+                        remember(context) {
+                            { value: Int -> context.getString(R.string.percentage_format, value) }
+                        }
+                    NumberPickerPreference(
+                        title = { Text(stringResource(R.string.usb_dac_volume)) },
+                        icon = { Icon(painterResource(R.drawable.volume_up), null) },
+                        value = usbDacVolume,
+                        onValueChange = onUsbDacVolumeChange,
+                        minValue = 0,
+                        maxValue = 100,
+                        valueText = volumeText,
+                    )
+                }
+
+                item(visible = usbDirectDriverActive) {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.usb_bit_perfect_fixed_volume)) },
+                        description = stringResource(R.string.usb_bit_perfect_fixed_volume_desc),
+                        icon = { Icon(painterResource(R.drawable.volume_off), null) },
+                        checked = usbBitPerfectFixedVolume,
+                        onCheckedChange = onUsbBitPerfectFixedVolumeChange,
+                    )
+                }
+
+                item(visible = usbBitPerfect) {
+                    UsbBitPerfectStatusPreference()
                 }
 
                 item {
@@ -586,6 +668,50 @@ fun PlayerSettings(navController: NavController) {
             }
         }
     }
+}
+
+@Composable
+private fun UsbBitPerfectStatusPreference() {
+    val service = LocalPlayerConnection.current?.service
+    val status = service?.bitPerfectStatus?.collectAsStateWithLifecycle()?.value ?: BitPerfectStatus()
+    val dacName = status.dacName
+    val description =
+        when {
+            dacName == null -> stringResource(R.string.usb_bit_perfect_status_no_dac)
+            status.permissionRequired -> stringResource(R.string.usb_bit_perfect_status_permission, dacName)
+            status.active -> {
+                val sampleRate =
+                    if (status.sampleRateHz % 1000 == 0) {
+                        (status.sampleRateHz / 1000).toString()
+                    } else {
+                        String.format(Locale.getDefault(), "%.1f", status.sampleRateHz / 1000f)
+                    }
+                stringResource(
+                    if (status.exact) R.string.usb_bit_perfect_status_active else R.string.usb_bit_perfect_status_inexact,
+                    dacName,
+                    sampleRate,
+                    status.outputBits,
+                )
+            }
+            status.fallback == BitPerfectFallback.NO_HARDWARE_VOLUME ->
+                stringResource(R.string.usb_bit_perfect_status_no_volume, dacName)
+            status.fallback == BitPerfectFallback.UNAVAILABLE ->
+                stringResource(R.string.usb_bit_perfect_status_fallback, dacName)
+            else -> stringResource(R.string.usb_bit_perfect_status_ready, dacName)
+        }
+    val onRequestPermission =
+        if (status.permissionRequired && service != null) {
+            service::requestBitPerfectUsbPermission
+        } else {
+            null
+        }
+
+    PreferenceEntry(
+        title = { Text(stringResource(R.string.usb_bit_perfect_status)) },
+        description = description,
+        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+        onClick = onRequestPermission,
+    )
 }
 
 @Composable
