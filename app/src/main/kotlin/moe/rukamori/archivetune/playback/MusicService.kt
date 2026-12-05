@@ -528,6 +528,7 @@ class MusicService :
     private val playbackStreamRecoveryTracker = PlaybackStreamRecoveryTracker()
     private var playbackErrorRecoveryJob: Job? = null
     private var lastDecoderReclaimRetryAt = 0L
+    private var audioFocusRetryJob: Job? = null
     private var nextHistorySessionToken = 0L
     private var currentHistorySessionToken = 0L
     private var currentHistoryMediaId: String? = null
@@ -3353,9 +3354,51 @@ class MusicService :
 
     private fun ensureAudioFocusForActivePlayback(): Boolean {
         if (!player.playWhenReady) return true
-        if (requestAudioFocus()) return true
+        if (requestAudioFocus()) {
+            audioFocusRetryJob?.cancel()
+            return true
+        }
+        if (mayBeBlockedByAudioHardening()) {
+            scheduleAudioFocusRetry()
+            return true
+        }
         pauseForAudioFocusLoss(resumeWhenFocusReturns = true)
         return false
+    }
+
+    /**
+     * Resona: background audio hardening (Android 17+, enforced on the Pixel with Android 18
+     * Beta 1) refuses audio focus to an app that targets API 37 and has no foreground service yet
+     * ("AudioHardening focus request … ignored …, level: partial"). Play asked for focus before the
+     * mediaPlayback foreground service was running, got AUDIOFOCUS_REQUEST_FAILED and paused – so
+     * the service never started and every song stopped after half a second. A refusal for that
+     * reason is not a reason to pause: keep playing, let the service start, ask again.
+     */
+    private fun mayBeBlockedByAudioHardening(): Boolean =
+        Build.VERSION.SDK_INT >= AUDIO_HARDENING_SDK &&
+            !isRunningInForeground() &&
+            audioManager.mode == AudioManager.MODE_NORMAL
+
+    private fun isRunningInForeground(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && foregroundServiceType != 0
+
+    private fun scheduleAudioFocusRetry() {
+        if (audioFocusRetryJob?.isActive == true) return
+        ensureForegroundPlaybackService()
+        Timber.tag("MusicService").i("Audio focus refused before the foreground service started, asking again")
+        audioFocusRetryJob =
+            scope.launch {
+                repeat(AUDIO_FOCUS_RETRY_ATTEMPTS) { attempt ->
+                    delay(AUDIO_FOCUS_RETRY_DELAY_MS)
+                    if (!player.playWhenReady) return@launch
+                    if (requestAudioFocus()) {
+                        Timber.tag("MusicService").i("Audio focus granted on retry %d (foreground=%s)", attempt + 1, isRunningInForeground())
+                        return@launch
+                    }
+                }
+                Timber.tag("MusicService").w("Audio focus still refused, pausing")
+                pauseForAudioFocusLoss(resumeWhenFocusReturns = true)
+            }
     }
 
     private fun handleAudioFocusChange(focusChange: Int) {
@@ -7458,13 +7501,15 @@ class MusicService :
                 Player.EVENT_PLAY_WHEN_READY_CHANGED,
             )
         ) {
+            // Resona: service first, then focus (background audio hardening, see
+            // mayBeBlockedByAudioHardening).
+            if (player.playWhenReady) {
+                ensureForegroundPlaybackService()
+            }
             if (player.playWhenReady && shouldKeepAudioEffectSessionOpen()) {
                 ensureAudioFocusForActivePlayback()
             }
             updateWakeLock()
-            if (player.playWhenReady) {
-                ensureForegroundPlaybackService()
-            }
             if (hasResumablePlaybackNotification()) {
                 cancelIdleStop()
             } else {
@@ -9063,6 +9108,9 @@ class MusicService :
         const val CHUNK_LENGTH = 8 * 1024 * 1024L
         val RETRYABLE_STREAM_RESPONSE_CODES = setOf(403, 404, 410, 416)
         private const val DECODER_RECLAIM_RETRY_GAP_MS = 5_000L
+        private const val AUDIO_HARDENING_SDK = 37
+        private const val AUDIO_FOCUS_RETRY_ATTEMPTS = 10
+        private const val AUDIO_FOCUS_RETRY_DELAY_MS = 200L
         const val PERSISTENT_QUEUE_FILE = "persistent_queue.data"
         const val PERSISTENT_AUTOMIX_FILE = "persistent_automix.data"
         const val PERSISTENT_PLAYER_STATE_FILE = "persistent_player_state.data"
