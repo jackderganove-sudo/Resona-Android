@@ -717,11 +717,24 @@ class LibraryMixViewModel
                 TopMixGenerationFailure.AI_REQUEST_FAILED -> {
                     buildString {
                         append(context.getString(R.string.library_top_mixes_failed))
-                        cause?.localizedMessage?.takeIf(String::isNotBlank)?.let { message ->
+                        // Resona (round 13): only our own short messages (API status, token limit,
+                        // network). Any other exception text could contain the model's raw answer –
+                        // that was the "cryptic text with the songs" shown instead of mixes.
+                        val detail =
+                            when (cause) {
+                                is moe.rukamori.archivetune.ai.AiServiceException -> cause.message
+                                is java.io.IOException -> context.getString(R.string.resona_top_mixes_network)
+                                else -> null
+                            }?.takeIf(String::isNotBlank)?.take(160)
+                        if (detail != null) {
                             append(": ")
-                            append(message)
+                            append(detail)
                         }
                     }
+                }
+
+                TopMixGenerationFailure.ANSWER_UNREADABLE -> {
+                    context.getString(R.string.resona_top_mixes_unreadable)
                 }
             }
 

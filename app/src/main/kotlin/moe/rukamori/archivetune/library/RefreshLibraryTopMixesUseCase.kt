@@ -13,7 +13,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import moe.rukamori.archivetune.ai.AiMixResponseParser
 import moe.rukamori.archivetune.ai.AiServiceConfig
+import moe.rukamori.archivetune.ai.ParsedMix
+import moe.rukamori.archivetune.ai.ParsedMixTrack
 import moe.rukamori.archivetune.ai.AiTextService
 import moe.rukamori.archivetune.constants.AiApiKeyKey
 import moe.rukamori.archivetune.constants.AiApiValidationStatus
@@ -34,6 +37,7 @@ import moe.rukamori.archivetune.repository.LibraryTopMixRepository
 import moe.rukamori.archivetune.utils.dataStore
 import org.json.JSONArray
 import org.json.JSONObject
+import timber.log.Timber
 import java.util.Locale
 import javax.inject.Inject
 
@@ -41,6 +45,8 @@ private const val TopMixCountLimit = 5
 private const val TopMixCandidateLimit = 100
 private const val TopMixSongsPerMix = 50
 private const val TopMixPromptCandidateLimit = 80
+private const val TopMixRecommendationsPerMix = 15
+private const val TopMixMaxTokens = 8192
 
 class RefreshLibraryTopMixesUseCase
     @Inject
@@ -72,8 +78,14 @@ class RefreshLibraryTopMixesUseCase
                     RefreshLibraryTopMixesResult.Success
                 }
             }.getOrElse { throwable ->
+                if (throwable is kotlinx.coroutines.CancellationException) throw throwable
                 RefreshLibraryTopMixesResult.Failure(
-                    reason = TopMixGenerationFailure.AI_REQUEST_FAILED,
+                    reason =
+                        if (throwable is TopMixAnswerUnreadable) {
+                            TopMixGenerationFailure.ANSWER_UNREADABLE
+                        } else {
+                            TopMixGenerationFailure.AI_REQUEST_FAILED
+                        },
                     cause = throwable,
                 )
             }
@@ -105,17 +117,17 @@ class RefreshLibraryTopMixesUseCase
             config: AiServiceConfig,
             candidates: List<ValidatedTopMixSong>,
         ): List<GeneratedLibraryTopMix> {
-            val candidateById = candidates.associateBy { it.id }
+            // Resona (round 13): candidates go out as numbers ("n") instead of 11-character ids –
+            // shorter answers that fit the token limit and no mistyped ids.
             val candidatePayload =
                 JSONArray().apply {
                     candidates.forEachIndexed { index, candidate ->
                         put(
                             JSONObject()
-                                .put("id", candidate.id)
+                                .put("n", index + 1)
                                 .put("title", candidate.title)
                                 .put("artists", candidate.artists.joinToString(", "))
-                                .put("album", candidate.albumName.orEmpty())
-                                .put("recentRank", index + 1),
+                                .put("album", candidate.albumName.orEmpty()),
                         )
                     }
                 }
@@ -125,132 +137,108 @@ class RefreshLibraryTopMixesUseCase
                     systemPrompt =
                         """
                         You are a music curator for Resona.
-                        Analyze the provided candidate list of songs (representing the user's recent listening history), focusing on artists, titles, and album names to infer genres, styles, eras, and moods.
-                        Build up to $TopMixCountLimit personal mixes based on this history.
-                        Each mix should have a distinct musical identity, style, mood, or theme.
-                        While some overlap of songs between different mixes is fine and expected for your favorite tracks, the mixes should be substantially different from one another.
-                        Select at most $TopMixSongsPerMix songs per mix, avoid duplicate songs inside a single mix, and prioritize transition flow and genre coherence.
-                        Do not force every candidate song to be used if it doesn't fit any theme. Prioritize quality over quantity.
-                        
-                        For each mix, in addition to selecting relevant songs from the candidates, you MUST recommend 3 to 5 top tracks from similar artists of the same genre for each selected candidate song in this mix (e.g. if a mix contains 3 candidate songs, recommend 9 to 15 similar songs; if it contains only 1 candidate, recommend 3 to 5 similar songs). The total songs (candidates + recommended) in each mix must not exceed $TopMixSongsPerMix. Make sure the recommendations are from similar artists of the same genre that are not in the candidates list.
-                        
-                        Return JSON only matching this schema: {"mixes":[{"title":"Descriptive Mix Title","description":"Vibrant and appealing description of the vibe and genre","songIds":["id"],"recommendations":[{"title":"Song Title","artist":"Artist Name"}]}]}.
-                        Every title must contain the word "Mix" (e.g. "90s Grunge Mix", "Late Night Vibes Mix", "Synthwave Drive Mix").
+                        The candidates are the user's recently played songs, numbered by "n" (1 = most recent).
+                        Infer genres, styles, eras and moods from artists, titles and albums, and build up to $TopMixCountLimit personal mixes, each with a distinct identity. Some overlap between mixes is fine.
+                        For each mix pick fitting candidates by their number and recommend up to $TopMixRecommendationsPerMix more songs by similar artists of the same genre that are not among the candidates. At most $TopMixSongsPerMix songs per mix, no duplicates inside a mix. Quality over quantity.
+                        Answer with one compact JSON object and nothing else - no Markdown, no explanation:
+                        {"mixes":[{"title":"Late Night Vibes Mix","description":"one short sentence","songs":[3,1,7],"recommendations":[{"title":"Song Title","artist":"Artist Name"}]}]}
+                        Every title must contain the word "Mix".
                         """.trimIndent(),
                     userPrompt =
                         JSONObject()
-                            .put("basis", "recent listening history")
                             .put("maxMixes", TopMixCountLimit)
                             .put("maxSongsPerMix", TopMixSongsPerMix)
                             .put("candidates", candidatePayload)
                             .toString(),
                     temperature = 0.35,
-                    maxTokens = 4096,
+                    maxTokens = TopMixMaxTokens,
+                    jsonOutput = true,
                 )
-            return parseGeneratedMixes(
-                response = response,
-                candidateById = candidateById,
+            val parsed = AiMixResponseParser.parse(response)
+            // Only counts and a hash, never the answer itself.
+            Timber.tag("ResonaTopMixes").i(
+                "answer: %d chars, hash %08x, %d mixes, %d tracks",
+                response.length,
+                response.hashCode(),
+                parsed.size,
+                parsed.sumOf { it.tracks.size },
             )
+            if (parsed.isEmpty()) throw TopMixAnswerUnreadable()
+            return resolveMixes(parsed, candidates)
         }
 
-        private suspend fun parseGeneratedMixes(
-            response: String,
-            candidateById: Map<String, ValidatedTopMixSong>,
+        private suspend fun resolveMixes(
+            mixes: List<ParsedMix>,
+            candidates: List<ValidatedTopMixSong>,
         ): List<GeneratedLibraryTopMix> {
-            val json = JSONObject(response.substringAfter('{').substringBeforeLast('}').let { "{$it}" })
-            val mixes = json.optJSONArray("mixes") ?: JSONArray()
-
-            val recQueries =
-                buildList {
-                    for (index in 0 until mixes.length()) {
-                        val mixJson = mixes.optJSONObject(index) ?: continue
-                        val recs = mixJson.optJSONArray("recommendations") ?: JSONArray()
-                        for (r in 0 until recs.length()) {
-                            val recJson = recs.optJSONObject(r) ?: continue
-                            val title = recJson.optString("title").trim()
-                            val artist = recJson.optString("artist").trim()
-                            if (title.isNotEmpty() && artist.isNotEmpty()) {
-                                add(title to artist)
-                            }
+            val candidateById = candidates.associateBy { it.id }
+            fun candidateFor(track: ParsedMixTrack): ValidatedTopMixSong? =
+                track.candidateNumber?.let { candidates.getOrNull(it - 1) }
+                    ?: track.videoId?.let(candidateById::get)
+                    ?: track.title?.let { title ->
+                        candidates.firstOrNull { candidate ->
+                            candidate.title.matchesComparableTitle(title) &&
+                                (track.artist == null || candidate.artists.any { it.normalizedForMixMatch().contains(track.artist.normalizedForMixMatch()) || track.artist.normalizedForMixMatch().contains(it.normalizedForMixMatch()) })
                         }
                     }
-                }.distinct()
 
-            val resolvedRecommendations =
+            // Songs that are not candidates: one YouTube search each, in parallel.
+            val searches =
+                mixes
+                    .flatMap { it.tracks }
+                    .filter { candidateFor(it) == null && !it.title.isNullOrBlank() }
+                    .map { it.title!!.trim() to it.artist?.trim().orEmpty() }
+                    .distinct()
+            val resolved =
                 kotlinx.coroutines.coroutineScope {
-                    recQueries
+                    searches
                         .map { (title, artist) ->
                             async(kotlinx.coroutines.Dispatchers.IO) {
-                                val query = "$artist $title"
                                 val songs =
                                     YouTube
-                                        .search(query, YouTube.SearchFilter.FILTER_SONG)
+                                        .search("$artist $title".trim(), YouTube.SearchFilter.FILTER_SONG)
                                         .getOrNull()
                                         ?.items
                                         .orEmpty()
                                         .filterIsInstance<SongItem>()
-
                                 val match =
                                     songs.firstOrNull { song ->
                                         song.title.contains(title, ignoreCase = true) &&
-                                            song.artists.any { it.name.contains(artist, ignoreCase = true) }
+                                            (artist.isEmpty() || song.artists.any { it.name.contains(artist, ignoreCase = true) })
                                     } ?: songs.firstOrNull()
-
-                                if (match != null) {
-                                    (title to artist) to ValidatedTopMixSong(match)
-                                } else {
-                                    null
-                                }
+                                match?.let { (title to artist) to ValidatedTopMixSong(it) }
                             }
                         }.awaitAll()
                         .filterNotNull()
                         .toMap()
                 }
 
-            return buildList {
-                for (index in 0 until mixes.length()) {
-                    if (size >= TopMixCountLimit) break
-                    val mixJson = mixes.optJSONObject(index) ?: continue
-
-                    val candidatesList =
-                        mixJson
-                            .optJSONArray("songIds")
-                            .toStringList()
-                            .mapNotNull(candidateById::get)
-
-                    val recommendedList =
-                        buildList {
-                            val recs = mixJson.optJSONArray("recommendations") ?: JSONArray()
-                            for (r in 0 until recs.length()) {
-                                val recJson = recs.optJSONObject(r) ?: continue
-                                val title = recJson.optString("title").trim()
-                                val artist = recJson.optString("artist").trim()
-                                val resolved = resolvedRecommendations[title to artist]
-                                if (resolved != null) {
-                                    add(resolved)
-                                }
-                            }
-                        }
-
+            val stamp = System.currentTimeMillis()
+            return mixes
+                .mapIndexedNotNull { index, mix ->
                     val selected =
-                        (candidatesList + recommendedList)
-                            .distinctBy { it.id }
+                        mix.tracks
+                            .mapNotNull { track ->
+                                candidateFor(track)
+                                    ?: track.title?.let { resolved[it.trim() to track.artist?.trim().orEmpty()] }
+                            }.distinctBy { it.id }
                             .take(TopMixSongsPerMix)
-
-                    if (selected.isEmpty()) continue
-
-                    add(
+                    if (selected.isEmpty()) {
+                        null
+                    } else {
                         GeneratedLibraryTopMix(
-                            id = "ai_top_mix_${System.currentTimeMillis()}_$index",
-                            title = mixJson.optString("title").sanitizeMixTitle(),
-                            description = mixJson.optString("description").sanitizeMixDescription(),
+                            id = "ai_top_mix_${stamp}_$index",
+                            title = mix.title.sanitizeMixTitle(),
+                            description = mix.description.sanitizeMixDescription(),
                             tracks = ImmutableList.copyOf(selected.map { it.mediaMetadata }),
-                        ),
-                    )
-                }
-            }
+                        )
+                    }
+                }.take(TopMixCountLimit)
         }
     }
+
+/** The model answered, but nothing in it could be read as a mix (shown without the raw answer). */
+class TopMixAnswerUnreadable : Exception("AI answer contained no recognizable mixes")
 
 sealed interface RefreshLibraryTopMixesResult {
     data object Success : RefreshLibraryTopMixesResult
@@ -266,6 +254,8 @@ enum class TopMixGenerationFailure {
     NO_RECENT_HISTORY,
     NO_VALID_MIXES,
     AI_REQUEST_FAILED,
+    /** Resona (round 13): the answer had no readable mix (shown without the raw text). */
+    ANSWER_UNREADABLE,
 }
 
 private data class ValidatedTopMixSong(

@@ -64,41 +64,106 @@ object AiTextService {
         config: AiServiceConfig,
         targetLanguage: String,
         lines: List<String>,
+        precedingLines: List<String>,
+        song: AiLyricsSongContext,
         formatName: String,
         customPrompt: String,
     ): List<String> {
         if (lines.isEmpty()) return emptyList()
-        val payload = JSONArray()
-        lines.forEach { payload.put(it) }
-        val defaultSystemPrompt =
-            """
-            You are an expert song lyrics translator.
-            Translate each input string into $targetLanguage with natural, accurate lyric phrasing.
-            Preserve meaning, tone, profanity level, names, repeated hooks, and line-level intent.
-            Do not add timestamps, IDs, XML, markdown, explanations, or extra lines.
-            Return only a JSON array of strings with exactly ${lines.size} items in the same order.
-            The caller will reconstruct the $formatName lyrics container separately.
-            """.trimIndent()
         val response =
             complete(
                 config = config,
-                systemPrompt = defaultSystemPrompt.appendCustomPrompt(customPrompt),
-                userPrompt = payload.toString(),
+                systemPrompt =
+                    lyricsTranslationSystemPrompt(
+                        targetLanguage = targetLanguage,
+                        lineCount = lines.size,
+                        formatName = formatName,
+                    ).appendCustomPrompt(customPrompt),
+                userPrompt = lyricsTranslationPayload(lines, precedingLines, song),
                 temperature = 0.15,
                 maxTokens = 8192,
             )
         val array = extractJsonArray(response)
         require(array.length() == lines.size) { "AI response changed the lyric segment count" }
         return List(array.length()) { index ->
-            array.get(index) as? String
-                ?: throw AiServiceException("AI response contained a non-text lyric segment")
+            val text =
+                when (val item = array.get(index)) {
+                    is String -> item
+                    is JSONObject -> item.opt("text") as? String
+                    else -> null
+                } ?: throw AiServiceException("AI response contained a non-text lyric segment")
+            text.replace(LineBreakRegex, " ").trim()
         }
+    }
+
+    private fun lyricsTranslationSystemPrompt(
+        targetLanguage: String,
+        lineCount: Int,
+        formatName: String,
+    ): String =
+        """
+        You are a professional song lyrics translator. Your translations are shown line by line beside the original lyrics while the song plays, so every line must be accurate on its own and read naturally in $targetLanguage.
+
+        INPUT
+        A JSON object:
+        - "song": title and artist. Context only (genre, era, slang, references). Never translate or output it.
+        - "precedingLines": lines sung just before this batch. Context only, for continuity. Never output them.
+        - "lines": the lines to translate, each with its position "n" and its "text".
+
+        TRANSLATION RULES
+        1. Meaning first. Convey the exact meaning of each line, including idioms, slang, metaphors, wordplay and cultural references, phrased the way a fluent native $targetLanguage speaker would write a lyric. Translate what an idiom means, not its literal words.
+        2. Read every line before translating. Resolve subjects, pronouns, tense, number and gender from the surrounding lines, and use one consistent rendering for repeated lines, hooks and recurring terms.
+        3. Keep tone and register. Mood, formality, intensity, humor and profanity level stay exactly as in the original. Never soften, censor, intensify, explain or add meaning that is not there.
+        4. One line in, one line out. Each output string translates only its own input line. Never merge, split, reorder, summarize or move words between lines, even when a sentence continues across lines.
+        5. Return the original text exactly, unchanged, for: lines already written entirely in $targetLanguage; non-lexical vocals such as "oh", "yeah", "la la la", "na na"; onomatopoeia; and lines made only of names, numbers or symbols.
+        6. Mixed-language lines: translate the parts that are not in $targetLanguage and keep the parts already in $targetLanguage as written.
+        7. Keep personal names, artist names, brands, places and song or album titles in their original form, unless $targetLanguage has a standard established form for them.
+        8. Write in the standard native script of $targetLanguage. Do not romanize or transliterate unless $targetLanguage is normally written that way.
+        9. Keep inline structure: parentheses around background vocals, speaker labels such as "Name:", and punctuation that marks emphasis, pauses or trailing off. Translate the words inside them.
+        10. No notes, alternatives, explanations, transliterations in brackets, or quotation marks added around a line.
+
+        OUTPUT FORMAT (STRICT)
+        Return only a JSON array of exactly $lineCount strings, in the same order as "lines": the first string translates n=1 and the last translates n=$lineCount.
+        No markdown, code fences, object keys, line breaks inside a string, or any text before or after the array. Escape double quotes and backslashes as JSON requires.
+        Never output timestamps, tags or XML. The caller rebuilds the $formatName lyrics around your strings.
+        """.trimIndent()
+
+    private fun lyricsTranslationPayload(
+        lines: List<String>,
+        precedingLines: List<String>,
+        song: AiLyricsSongContext,
+    ): String {
+        val payload = JSONObject()
+        val songJson = JSONObject()
+        song.title.trim().takeIf { it.isNotEmpty() }?.let { songJson.put("title", it) }
+        song.artist.trim().takeIf { it.isNotEmpty() }?.let { songJson.put("artist", it) }
+        if (songJson.length() > 0) payload.put("song", songJson)
+        if (precedingLines.isNotEmpty()) {
+            payload.put("precedingLines", JSONArray().apply { precedingLines.forEach { put(it) } })
+        }
+        payload.put(
+            "lines",
+            JSONArray().apply {
+                lines.forEachIndexed { index, line ->
+                    put(JSONObject().put("n", index + 1).put("text", line))
+                }
+            },
+        )
+        return payload.toString()
     }
 
     private fun String.appendCustomPrompt(customPrompt: String): String {
         val normalizedPrompt = customPrompt.trim()
-        return if (normalizedPrompt.isEmpty()) this else "$this\n\n$normalizedPrompt"
+        if (normalizedPrompt.isEmpty()) return this
+        return buildString {
+            append(this@appendCustomPrompt)
+            append("\n\nUSER PREFERENCES\n")
+            append("Apply these to style and word choice. They never override the line-for-line rule or the strict output format above.\n")
+            append(normalizedPrompt)
+        }
     }
+
+    private val LineBreakRegex = Regex("""\s*[\r\n]+\s*""")
 
     suspend fun complete(
         config: AiServiceConfig,
@@ -106,6 +171,9 @@ object AiTextService {
         userPrompt: String,
         temperature: Double = 0.2,
         maxTokens: Int = 4096,
+        // Resona (round 13): ask for a JSON object (OpenAI response_format / Gemini responseMimeType);
+        // an answer cut off at the token limit is returned for the caller to repair instead of failing.
+        jsonOutput: Boolean = false,
     ): String {
         if (!config.canCallApi) throw AiServiceException("AI provider is not configured")
         val model = config.model.ifBlank { defaultModelFor(config.provider) }
@@ -120,6 +188,7 @@ object AiTextService {
                     temperature = temperature,
                     maxTokens = maxTokens,
                     requestParameters = config.requestParameters,
+                    jsonOutput = jsonOutput,
                 )
             }
 
@@ -133,6 +202,7 @@ object AiTextService {
                     temperature = temperature,
                     maxTokens = maxTokens,
                     requestParameters = config.requestParameters,
+                    jsonOutput = jsonOutput,
                 )
             }
 
@@ -146,6 +216,7 @@ object AiTextService {
                     temperature = temperature,
                     maxTokens = maxTokens,
                     requestParameters = config.requestParameters,
+                    jsonOutput = jsonOutput,
                 )
             }
 
@@ -158,6 +229,7 @@ object AiTextService {
                     userPrompt = userPrompt,
                     temperature = temperature,
                     maxTokens = maxTokens,
+                    jsonOutput = jsonOutput,
                 )
             }
 
@@ -186,6 +258,8 @@ object AiTextService {
         temperature: Double,
         maxTokens: Int,
         requestParameters: String,
+        jsonOutput: Boolean = false,
+        withResponseFormat: Boolean = jsonOutput,
     ): String {
         val messages =
             JSONArray()
@@ -198,6 +272,7 @@ object AiTextService {
                 .put("messages", messages)
                 .put(if (reasoningModel) "max_completion_tokens" else "max_tokens", maxTokens)
         if (!reasoningModel) body.put("temperature", temperature)
+        if (withResponseFormat) body.put("response_format", JSONObject().put("type", "json_object"))
         AiRequestParameters.applyTo(body, requestParameters)
         val response =
             client.post(chatCompletionEndpoint(endpoint)) {
@@ -206,12 +281,20 @@ object AiTextService {
                 setBody(body.toString())
             }
         val raw = response.bodyAsText()
+        if (response.status.value == 400 && withResponseFormat && raw.contains("response_format", ignoreCase = true)) {
+            // A custom endpoint or model without JSON mode: ask again without it.
+            return completeOpenAiCompatible(
+                endpoint, apiKey, model, systemPrompt, userPrompt, temperature, maxTokens, requestParameters,
+                jsonOutput = jsonOutput, withResponseFormat = false,
+            )
+        }
         if (response.status.value !in 200..299) throw apiException(response.status.value, raw)
         val json = JSONObject(raw)
         val choice = json.optJSONArray("choices")?.optJSONObject(0)
             ?: throw AiServiceException("AI API returned no completion choices")
+        val truncated = choice.optString("finish_reason") == "length"
         when (choice.optString("finish_reason")) {
-            "length" -> throw AiServiceException("AI response exceeded the token limit. Increase the token limit in request parameters.")
+            "length" -> if (!jsonOutput) throw AiServiceException("AI response exceeded the token limit. Increase the token limit in request parameters.")
             "content_filter" -> throw AiServiceException("AI provider filtered the response")
         }
         val message = choice.optJSONObject("message")
@@ -227,6 +310,7 @@ object AiTextService {
             else -> ""
         }
         if (content.isBlank()) {
+            if (truncated) throw AiServiceException("AI response exceeded the token limit. Increase the token limit in request parameters.")
             if (!message.isNull("refusal")) throw AiServiceException("AI provider refused the request")
             throw AiServiceException("AI API returned no text. Check the model and its token or reasoning parameters.")
         }
@@ -262,6 +346,7 @@ object AiTextService {
         userPrompt: String,
         temperature: Double,
         maxTokens: Int,
+        jsonOutput: Boolean = false,
     ): String {
         val endpoint = "$GeminiBaseEndpoint/models/${model.trim()}:generateContent?key=${apiKey.trim()}"
         val body =
@@ -280,7 +365,8 @@ object AiTextService {
                     "generationConfig",
                     JSONObject()
                         .put("temperature", temperature)
-                        .put("maxOutputTokens", maxTokens),
+                        .put("maxOutputTokens", maxTokens)
+                        .apply { if (jsonOutput) put("responseMimeType", "application/json") },
                 ).toString()
         val response =
             client.post(endpoint) {
@@ -289,15 +375,25 @@ object AiTextService {
             }
         val raw = response.bodyAsText()
         if (response.status.value !in 200..299) throw apiException(response.status.value, raw)
+        // Resona (round 13): newer Gemini models can answer in several parts, the first one a
+        // "thought"; only parts[0] was read. All answer parts are joined, thoughts skipped.
+        val candidate = JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)
+        val parts = candidate?.optJSONObject("content")?.optJSONArray("parts")
         val content =
-            JSONObject(raw)
-                .optJSONArray("candidates")
-                ?.optJSONObject(0)
-                ?.optJSONObject("content")
-                ?.optJSONArray("parts")
-                ?.optJSONObject(0)
-                ?.optString("text")
-                ?.takeIf { it.isNotBlank() }
+            buildString {
+                for (index in 0 until (parts?.length() ?: 0)) {
+                    val part = parts?.optJSONObject(index) ?: continue
+                    if (part.optBoolean("thought", false)) continue
+                    append(part.optString("text", ""))
+                }
+            }.takeIf { it.isNotBlank() }
+        val truncated = candidate?.optString("finishReason") == "MAX_TOKENS"
+        if (content == null && truncated) {
+            throw AiServiceException("AI response exceeded the token limit. Increase the token limit in request parameters.")
+        }
+        if (truncated && !jsonOutput) {
+            throw AiServiceException("AI response exceeded the token limit. Increase the token limit in request parameters.")
+        }
         return content ?: throw AiServiceException("AI API returned an empty response")
     }
 
