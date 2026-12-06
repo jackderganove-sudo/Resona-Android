@@ -614,4 +614,5 @@
     <string name="resona_download_mb">%1$s von %2$s MB</string>
     <string name="resona_top_mixes_unreadable">Die KI hat geantwortet, aber daraus ließ sich kein Mix lesen. Versuch es noch einmal oder wähl in Einstellungen → KI-Integration ein anderes Modell.</string>
     <string name="resona_top_mixes_network">keine Verbindung zum KI-Anbieter</string>
+    <string name="resona_top_mixes_timeout">die KI hat zu lange gebraucht – versuch es noch einmal oder wähl ein schnelleres Modell</string>
 </resources>

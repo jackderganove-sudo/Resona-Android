@@ -723,6 +723,7 @@ class LibraryMixViewModel
                         val detail =
                             when (cause) {
                                 is moe.rukamori.archivetune.ai.AiServiceException -> cause.message
+                                is java.net.SocketTimeoutException -> context.getString(R.string.resona_top_mixes_timeout)
                                 is java.io.IOException -> context.getString(R.string.resona_top_mixes_network)
                                 else -> null
                             }?.takeIf(String::isNotBlank)?.take(160)

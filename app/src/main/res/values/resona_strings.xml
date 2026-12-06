@@ -141,4 +141,5 @@
     <string name="resona_download_mb">%1$s of %2$s MB</string>
     <string name="resona_top_mixes_unreadable">The AI answered, but no mix could be read from it. Try again or choose another model in Settings → AI integration.</string>
     <string name="resona_top_mixes_network">no connection to the AI provider</string>
+    <string name="resona_top_mixes_timeout">the AI took too long to answer – try again or choose a faster model</string>
 </resources>

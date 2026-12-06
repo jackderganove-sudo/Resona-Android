@@ -39,7 +39,9 @@ object AiTextService {
             engine {
                 config {
                     connectTimeout(20, TimeUnit.SECONDS)
-                    readTimeout(60, TimeUnit.SECONDS)
+                    // Resona (round 13): the whole answer comes at once; AI mixes with a thinking
+                    // model took 65–80 s on the Pixel (Gemini), 60 s cut them off.
+                    readTimeout(180, TimeUnit.SECONDS)
                     writeTimeout(60, TimeUnit.SECONDS)
                     retryOnConnectionFailure(true)
                 }
