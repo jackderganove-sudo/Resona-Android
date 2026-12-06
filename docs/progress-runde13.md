@@ -228,3 +228,49 @@ Fehlermeldungen ohne Rohtext („Die KI-Antwort war keine Zeilenliste“).
 KI-Anbieter):** Bibliothek → „Top-Mixe für dich“ → Aktualisieren. Antwort 2700 Zeichen
 (Hash 2e5e9436), gelesen als 5 Mixe mit 100 Songs. Daraus entstanden neue Mixe in der
 Bibliothek (z. B. 28 und 21 Songs), etwa 65 s ab dem Tippen, keine Rohtext-Meldung.
+
+**Zweiter Lauf, Zeitlimit.** Beim zweiten Aktualisieren kam nach 60 s „keine Verbindung“: Das
+Denk-Modell brauchte länger als das Lese-Zeitlimit von OkHttp (60 s). Jetzt 180 s, und ein
+Timeout heißt „Die KI hat zu lange gebraucht“ statt „keine Verbindung“
+(`resona_top_mixes_timeout`). Nachtest am 06.12. um 16:38 mit Build 1098: Antwort nach 77 s,
+2277 Zeichen (Hash 9b1d10b7), 5 Mixe mit 80 Songs, neue Mixe in der Bibliothek, keine
+Fehlermeldung.
+
+## 4. Release-Test v1.0.18 auf dem Pixel
+
+Signierte CI-Builds (gleiche Signatur wie Emils App) über die installierte App gespielt,
+Lautstärke niedrig. Emils Einstellungen danach zurückgestellt (Player-Stil „Kinematisch“,
+Smart Mix aus).
+
+| Prüfpunkt | Ergebnis |
+|---|---|
+| Mehrere Songs, Pause, Fortsetzen, Songwechsel vor/zurück | in Ordnung |
+| Bildschirm 5 min aus, dann weiter | lief über 3 Songs durch, 0 Fehler, 0 AudioHardening-Einträge |
+| Überblenden (Smart Mix) | Übergang sauber |
+| Player V11 mit Verlauf und Glas | V11 hatte ein eigenes helles Feld; jetzt auf dem Resona-Farbverlauf wie die anderen Designs (Feld transparent, Text und Tasten weiß, Bögen und Icon-Hintergründe wie beim Verlauf) |
+| Lyrics mit Unschärfe | flüssig, 0,34 % ruckelnde Frames |
+| KI-Playlist erstellen | zwei Läufe, siehe Abschnitt 3 (Zeitlimit behoben) |
+| Downloads als Dateien | Download 1,2 s, Export als Datei 0,4 s (Remux), 261 → 262 Dateien |
+| PS5-Stick-Sync | inkrementell, ≈ 3 s (1 neuer Song in 3 Playlists) |
+| EQ pro Gerät | Kopfzeile „Gilt für“ mit dem aktuellen Ausgabegerät |
+| Start nach „Aufgabe entfernen“ | Wiedergabe lief weiter, Neustart der App in Ordnung |
+
+**Ältere Android-Versionen (CI-Emulator):** Starttest auf dem aktuellen stabilen Android
+(`smoke`) und auf API 30 (`glass-fallback`, Glas fällt dort auf die einfache Fläche zurück)
+für jeden Release-Kandidaten grün, zuletzt für d0efe1b79 (Lauf 47640636976, zweiter Versuch
+nach einem abgebrochenen Runner).
+
+## Stand am Ende der Runde
+
+**Erledigt (Android):** ArchiveTune 16.1.0 übernommen; Wiedergabe unter Android 18 Beta 1
+behoben (Fokus nach dem Vordergrunddienst, Fallback bei abgelehnter App-Op); KI-Mixe mit
+robustem Parser, JSON-Modus, 180-s-Zeitlimit und klaren Meldungen; Player V11 auf dem
+Farbverlauf; Release v1.0.18.
+
+**Offen:**
+- Wer die App-Op `TAKE_AUDIO_FOCUS` auf `ignore` gesetzt hat, ließ sich nicht klären. Der
+  Fallback fängt es ab; eine Meldung an Google wäre möglich, falls es nach einer
+  Neuinstallation wieder auftritt.
+- ArchiveTune-Funktionen bewusst ausgelassen (siehe Abschnitt 1): USB-DAC/libusb-Bedienung,
+  Erkennungs-Blase.
+- iPad-Stand dieser Runde: `docs/angleichung.md` und die iPad-Fassung dieser Datei.
