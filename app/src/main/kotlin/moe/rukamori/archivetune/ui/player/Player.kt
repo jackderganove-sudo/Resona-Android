@@ -639,7 +639,17 @@ fun BottomSheetPlayer(
         remember(artworkSeeds, useDarkTheme, v11BaseColorScheme) {
             v11PaletteFrom(artworkSeeds, useDarkTheme, v11BaseColorScheme)
         }
-    val v11Palette = animateV11Palette(targetV11Palette)
+    // Resona (round 13): V11 sits on Resona's colour gradient like the other designs – its own
+    // field turns transparent, text white, buttons white with dark icons (same as the gradient
+    // players), so the cover colours come from the gradient behind.
+    val v11Palette =
+        animateV11Palette(targetV11Palette).copy(
+            field = Color.Transparent,
+            onField = Color.White,
+            accent = Color.White,
+            onAccent = Color.Black,
+            ambient = Color.White.copy(alpha = 0.10f),
+        )
 
     val targetTextColor = remember(dominantColor, useDarkTheme) {
         val hsv = FloatArray(3)
@@ -693,7 +703,7 @@ fun BottomSheetPlayer(
 
     val icBackgroundColor =
         if (playerDesignStyle == PlayerDesignStyle.V11) {
-            v11Palette.field
+            Color.Black
         } else if (playerDesignStyle == PlayerDesignStyle.V9 || playerDesignStyle == PlayerDesignStyle.V10) {
             dynamicBgColor
         } else if (playerDesignStyle == PlayerDesignStyle.V7 || playerDesignStyle == PlayerDesignStyle.V8) {
@@ -1111,7 +1121,7 @@ fun BottomSheetPlayer(
                         when {
                             playerDesignStyle == PlayerDesignStyle.V9 -> dynamicBgColor
                             playerDesignStyle == PlayerDesignStyle.V10 -> dynamicV10FieldColor
-                            playerDesignStyle == PlayerDesignStyle.V11 -> v11Palette.field
+                            playerDesignStyle == PlayerDesignStyle.V11 -> MaterialTheme.colorScheme.surface
                             playerDesignStyle == PlayerDesignStyle.V7 || playerDesignStyle == PlayerDesignStyle.V8 -> Color.Black
                             playerBackground == PlayerBackgroundStyle.BLUR || playerBackground == PlayerBackgroundStyle.GRADIENT ->
                                 MaterialTheme.colorScheme.surface
@@ -1264,8 +1274,7 @@ fun BottomSheetPlayer(
                 playerDesignStyle != PlayerDesignStyle.V7 &&
                 playerDesignStyle != PlayerDesignStyle.V8 &&
                 playerDesignStyle != PlayerDesignStyle.V9 &&
-                playerDesignStyle != PlayerDesignStyle.V10 &&
-                playerDesignStyle != PlayerDesignStyle.V11
+                playerDesignStyle != PlayerDesignStyle.V10
             ) {
                 PlayerBackground(
                     playerBackground = playerBackground,
