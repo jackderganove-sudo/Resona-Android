@@ -3296,16 +3296,18 @@ class MusicService :
 
     /**
      * Resona: background audio hardening (Android 17+, enforced on the Pixel with Android 18
-     * Beta 1) refuses audio focus to an app that targets API 37 and has no foreground service yet
-     * ("AudioHardening focus request … ignored …, level: partial"). Play asked for focus before the
-     * mediaPlayback foreground service was running, got AUDIOFOCUS_REQUEST_FAILED and paused – so
-     * the service never started and every song stopped after half a second. A refusal for that
-     * reason is not a reason to pause: keep playing, let the service start, ask again.
+     * Beta 1). Two ways it refused audio focus to Resona (target API 37), measured 05.12.:
+     * - asked before the mediaPlayback foreground service ran ("AudioHardening focus request …
+     *   ignored …, level: partial");
+     * - the app op TAKE_AUDIO_FOCUS of the installed app had been set to "ignore" by the system
+     *   (ArchiveTune and the debug build: "foreground"); then every request fails silently, with
+     *   or without a foreground service.
+     * Both times Resona paused after ~0.5 s and, paused, never started the service. A refusal
+     * while no call is going on is not a reason to stop: ask again for 2 s once the service runs,
+     * then keep playing without focus (other apps are not ducked) and ask again at the next play.
      */
     private fun mayBeBlockedByAudioHardening(): Boolean =
-        Build.VERSION.SDK_INT >= AUDIO_HARDENING_SDK &&
-            !isRunningInForeground() &&
-            audioManager.mode == AudioManager.MODE_NORMAL
+        Build.VERSION.SDK_INT >= AUDIO_HARDENING_SDK && audioManager.mode == AudioManager.MODE_NORMAL
 
     private fun isRunningInForeground(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && foregroundServiceType != 0
@@ -3313,7 +3315,7 @@ class MusicService :
     private fun scheduleAudioFocusRetry() {
         if (audioFocusRetryJob?.isActive == true) return
         ensureForegroundPlaybackService()
-        Timber.tag("MusicService").i("Audio focus refused before the foreground service started, asking again")
+        Timber.tag("MusicService").i("Audio focus refused (foreground service: %s), asking again", isRunningInForeground())
         audioFocusRetryJob =
             scope.launch {
                 repeat(AUDIO_FOCUS_RETRY_ATTEMPTS) { attempt ->
@@ -3324,8 +3326,11 @@ class MusicService :
                         return@launch
                     }
                 }
-                Timber.tag("MusicService").w("Audio focus still refused, pausing")
-                pauseForAudioFocusLoss(resumeWhenFocusReturns = true)
+                if (audioManager.mode == AudioManager.MODE_NORMAL) {
+                    Timber.tag("MusicService").w("Audio focus still refused, playing without it")
+                } else {
+                    pauseForAudioFocusLoss(resumeWhenFocusReturns = true)
+                }
             }
     }
 
