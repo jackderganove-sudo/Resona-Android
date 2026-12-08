@@ -86,8 +86,9 @@ class AmllMatchingTest {
     fun durationCheck() {
         assertTrue(AmllMatching.fitsDuration(SYLLABLE_TTML, 30.0))
         assertTrue(AmllMatching.fitsDuration(SYLLABLE_TTML, 0.0))
-        // Body is 30 s: a 45 s upload is another version.
-        assertFalse(AmllMatching.fitsDuration(SYLLABLE_TTML, 45.0))
+        // The body ends at 30 s (end of the last line, AMLL style): a longer song fits, a 25 s one not.
+        assertTrue(AmllMatching.fitsDuration(SYLLABLE_TTML, 45.0))
+        assertFalse(AmllMatching.fitsDuration(SYLLABLE_TTML, 25.0))
         // Timestamps (up to 9 s) run past an 5 s song.
         val noBody = SYLLABLE_TTML.replace(""" dur="0:30.000"""", "")
         assertFalse(AmllMatching.fitsDuration(noBody, 5.0))

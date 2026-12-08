@@ -30,7 +30,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.io.File
 import java.text.Normalizer
-import kotlin.math.abs
 
 /** One song of the AMLL index (several titles/artists: original, romanized, translated). */
 data class AmllEntry(
@@ -80,9 +79,6 @@ object AmllMatching {
             "nightcore", "cover", "karaoke", "demo", "unplugged", "orchestral",
             "reverb", "inst", "off vocal", "tv size", "short",
         )
-
-    /** Seconds that the TTML body length may differ from the song. */
-    const val MAX_DURATION_DELTA_SECONDS = 6.0
 
     /** Timestamps may run past the end of the song by this much. */
     const val END_TOLERANCE_SECONDS = 3.0
@@ -200,15 +196,14 @@ object AmllMatching {
         timeRegex.findAll(ttml).mapNotNull { parseTime(it.groupValues[1]) }.maxOrNull()
 
     /**
-     * The TTML fits the song: its body length (when given) is within
-     * [MAX_DURATION_DELTA_SECONDS] and no timestamp lies more than
-     * [END_TOLERANCE_SECONDS] past the end. Unknown song length: accepted.
+     * The TTML fits the song: neither the body end (AMLL writes the end of
+     * the last line there, not the track length) nor any timestamp lies more
+     * than [END_TOLERANCE_SECONDS] past the end. Unknown song length: accepted.
      */
     fun fitsDuration(ttml: String, durationSeconds: Double): Boolean {
         if (durationSeconds <= 0) return true
-        bodyDurationSeconds(ttml)?.let { if (abs(it - durationSeconds) > MAX_DURATION_DELTA_SECONDS) return false }
-        lastTimestampSeconds(ttml)?.let { if (it > durationSeconds + END_TOLERANCE_SECONDS) return false }
-        return true
+        val end = listOfNotNull(bodyDurationSeconds(ttml), lastTimestampSeconds(ttml)).maxOrNull() ?: return true
+        return end <= durationSeconds + END_TOLERANCE_SECONDS
     }
 }
 
