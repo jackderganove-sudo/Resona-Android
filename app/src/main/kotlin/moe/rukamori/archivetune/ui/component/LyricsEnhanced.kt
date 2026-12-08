@@ -185,10 +185,14 @@ fun LyricsEnhanced(
 
     val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
     // Resona round 15: word style; the renderer reads it in the draw phase.
-    val wordStyle by rememberEnumPreference(
+    val wordStyleSetting by rememberEnumPreference(
         moe.rukamori.archivetune.constants.LyricsWordStyleKey,
         com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.FILL,
     )
+    // Measure builds: the bench file may override the style (round 15 device tests).
+    val wordStyle = moe.rukamori.archivetune.resona.LyricsDepthBench.wordStyle
+        ?.let { s -> com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.entries.firstOrNull { it.name.equals(s, ignoreCase = true) } }
+        ?: wordStyleSetting
     SideEffect { com.mocharealm.accompanist.lyrics.ui.ResonaWordStyles.style = wordStyle }
     val textColor =
         textColorOverride ?: if (playerBackground == PlayerBackgroundStyle.DEFAULT) {

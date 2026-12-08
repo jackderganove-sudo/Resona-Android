@@ -148,6 +148,10 @@ object LyricsDepthBench {
     var noCanvas by mutableStateOf(false)
     var noWords by mutableStateOf(false)
     var noTranslation by mutableStateOf(false)
+    /** Round 15 device tests: "style=fill|glow|bounce|wave|off" word style, "bg=canvas|cover|cover_animated|static" background, "pulse=0|1" bass pulse. */
+    var wordStyle by mutableStateOf<String?>(null)
+    var background by mutableStateOf<String?>(null)
+    var bassPulse by mutableStateOf<Boolean?>(null)
 
     fun load(context: android.content.Context) {
         if (!moe.rukamori.archivetune.BuildConfig.RESONA_MEASURE) return
@@ -163,7 +167,14 @@ object LyricsDepthBench {
         noCanvas = values["canvas"] == "0"
         noWords = values["words"] == "0"
         noTranslation = values["trans"] == "0"
-        android.util.Log.i("ResonaLyricsDepth", "levels=$levels blur=$blurDp lib=$library hide=$hideBelow canvas=${!noCanvas} words=${!noWords} trans=${!noTranslation}")
+        wordStyle = values["style"]
+        background = values["bg"]
+        bassPulse = values["pulse"]?.let { it == "1" }
+        android.util.Log.i(
+            "ResonaLyricsDepth",
+            "levels=$levels blur=$blurDp lib=$library hide=$hideBelow canvas=${!noCanvas} words=${!noWords} trans=${!noTranslation} " +
+                "style=${wordStyle ?: "-"} bg=${background ?: "-"} pulse=${bassPulse ?: "-"}",
+        )
     }
 }
 

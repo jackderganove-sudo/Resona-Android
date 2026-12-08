@@ -279,8 +279,13 @@ fun ResonaGradientBackground(
     coverUrl: String? = null,
 ) {
     val context = LocalContext.current
-    val mode by rememberEnumPreference(ResonaGradientModeKey, ResonaGradientMode.CANVAS)
-    val bassPulse by rememberPreference(ResonaBassPulseKey, false)
+    val modeSetting by rememberEnumPreference(ResonaGradientModeKey, ResonaGradientMode.CANVAS)
+    val bassPulseSetting by rememberPreference(ResonaBassPulseKey, false)
+    // Measure builds: the bench file may override both (LyricsDepthBench, round 15 device tests).
+    val mode = LyricsDepthBench.background
+        ?.let { b -> ResonaGradientMode.entries.firstOrNull { it.name.equals(b, ignoreCase = true) } }
+        ?: modeSetting
+    val bassPulse = LyricsDepthBench.bassPulse ?: bassPulseSetting
     val powerSave = remember(isPlaying) { context.powerSave() }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val visible = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
