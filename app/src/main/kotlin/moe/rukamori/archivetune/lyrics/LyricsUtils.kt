@@ -419,6 +419,28 @@ object LyricsUtils {
         return normalized.lineSequence().any(::hasEnhancedLrcWordTimings)
     }
 
+    private val TTML_JOINED_SPAN_REGEX = Regex("""</span><span\b([^>]*)>""")
+    private val LRC_JOINED_WORD_REGEX = Regex("""[^\s\]>]<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>(?=\S)""")
+
+    /**
+     * Resona: syllable-timed (AMLL, many Apple TTMLs, char-timed CJK): timed
+     * spans that follow each other without a space, i.e. parts of one word.
+     * At least three such joins; plain word-timed lyrics have none.
+     */
+    fun hasSyllableSyncedLyrics(lyrics: String): Boolean {
+        val normalized = normalizeLyricsText(lyrics)
+        if (!hasWordSyncedLyrics(normalized)) return false
+        val joins = if (isTtml(normalized)) {
+            TTML_JOINED_SPAN_REGEX.findAll(normalized).count { match ->
+                val attributes = match.groupValues[1]
+                TTML_BEGIN_ATTRIBUTE_REGEX.containsMatchIn(attributes) && !attributes.contains("role=")
+            }
+        } else {
+            LRC_JOINED_WORD_REGEX.findAll(normalized).count()
+        }
+        return joins >= 3
+    }
+
     fun parseTtml(
         lyrics: String,
         durationSeconds: Int? = null,

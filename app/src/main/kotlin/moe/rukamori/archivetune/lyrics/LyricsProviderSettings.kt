@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import moe.rukamori.archivetune.constants.EnableAmllLyricsKey
 import moe.rukamori.archivetune.constants.EnableBetterLyricsKey
 import moe.rukamori.archivetune.constants.EnableBetterLyricsPortatoKey
 import moe.rukamori.archivetune.constants.EnableBinimumLyricsKey
@@ -55,6 +56,7 @@ class LyricsProviderSettingsRepository @Inject constructor(
 ) {
     private val dataStore = context.dataStore
     private val providerKeys = mapOf(
+        PreferredLyricsProvider.AMLL to EnableAmllLyricsKey,
         PreferredLyricsProvider.BETTER_LYRICS to EnableBetterLyricsKey,
         PreferredLyricsProvider.BETTER_LYRICS_PORTATO to EnableBetterLyricsPortatoKey,
         PreferredLyricsProvider.YOULY_PLUS to EnableYouLyPlusLyricsKey,

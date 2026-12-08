@@ -37,6 +37,7 @@ import moe.rukamori.archivetune.constants.EnableBetterLyricsPortatoKey
 import moe.rukamori.archivetune.constants.EnableBinimumLyricsKey
 import moe.rukamori.archivetune.constants.EnableKugouKey
 import moe.rukamori.archivetune.constants.EnableLrcLibKey
+import moe.rukamori.archivetune.constants.EnableAmllLyricsKey
 import moe.rukamori.archivetune.constants.EnableLrcRedLyricsKey
 import moe.rukamori.archivetune.constants.EnableMegalobizLyricsKey
 import moe.rukamori.archivetune.constants.EnablePaxsenixAppleMusicLyricsKey
@@ -71,6 +72,7 @@ class LyricsHelper
     ) {
         private val baseProviders =
             listOf(
+                AmllLyricsProvider,
                 BetterLyricsProvider,
                 BetterLyricsPortatoProvider,
                 YouLyPlusLyricsProvider,
@@ -90,6 +92,7 @@ class LyricsHelper
 
         private val providerPreferenceKeys: Map<LyricsProvider, Preferences.Key<Boolean>> =
             mapOf(
+                AmllLyricsProvider to EnableAmllLyricsKey,
                 BetterLyricsProvider to EnableBetterLyricsKey,
                 BetterLyricsPortatoProvider to EnableBetterLyricsPortatoKey,
                 YouLyPlusLyricsProvider to EnableYouLyPlusLyricsKey,
@@ -361,7 +364,7 @@ class LyricsHelper
                         ) {
                             best = result
                         }
-                        val grace = if (best?.quality == WORD_SYNCED_QUALITY) {
+                        val grace = if ((best?.quality ?: 0) >= WORD_SYNCED_QUALITY) {
                             PROVIDER_PRIORITY_GRACE_MS
                         } else {
                             QUALITY_GRACE_MS
@@ -369,7 +372,7 @@ class LyricsHelper
                         deadline = minOf(deadline, SystemClock.elapsedRealtime() + grace)
                     }
                     val selected = best
-                    if (selected?.quality == WORD_SYNCED_QUALITY &&
+                    if (selected != null && selected.quality >= WORD_SYNCED_QUALITY &&
                         (0 until selected.index).all { completed[it] }
                     ) break
                 }
@@ -426,6 +429,8 @@ class LyricsHelper
             }
 
         private fun lyricsQuality(lyrics: String): Int = when {
+            // Resona: syllable > word > line > text (round 15).
+            LyricsUtils.hasSyllableSyncedLyrics(lyrics) -> SYLLABLE_SYNCED_QUALITY
             LyricsUtils.hasWordSyncedLyrics(lyrics) -> WORD_SYNCED_QUALITY
             LyricsUtils.isTtml(lyrics) || LyricsUtils.isLineSyncedLrc(lyrics) -> 1
             else -> 0
@@ -459,6 +464,7 @@ class LyricsHelper
                     PreferredLyricsProvider.YOULY_PLUS to YouLyPlusLyricsProvider,
                     PreferredLyricsProvider.BINIMUM to BinimumLyricsProvider,
                     PreferredLyricsProvider.LRC_RED to LrcRedLyricsProvider,
+                    PreferredLyricsProvider.AMLL to AmllLyricsProvider,
                     PreferredLyricsProvider.SIMPMUSIC to SimpMusicLyricsProvider,
                     PreferredLyricsProvider.PAXSENIX_APPLE_MUSIC to PaxsenixAppleMusicLyricsProvider,
                     PreferredLyricsProvider.PAXSENIX_SPOTIFY to PaxsenixSpotifyLyricsProvider,
@@ -549,6 +555,7 @@ class LyricsHelper
             private const val PROVIDER_PRIORITY_GRACE_MS = 350L
             private const val SEARCH_CACHE_TTL_MS = 120_000L
             private const val WORD_SYNCED_QUALITY = 2
+            private const val SYLLABLE_SYNCED_QUALITY = 3
             private const val MAX_CAUSE_DEPTH = 8
         }
     }

@@ -212,6 +212,8 @@ class App :
         startCanvasPolicy.start(applicationScope)
         PaxsenixLyrics.setUserAgent("Resona", BuildConfig.VERSION_NAME)
         LrcRed.setUserAgent("Resona", BuildConfig.VERSION_NAME)
+        moe.rukamori.archivetune.resona.amll.AmllTtmlDb.configure(filesDir, "Resona", BuildConfig.VERSION_NAME)
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { moe.rukamori.archivetune.resona.amll.AmllTtmlDb.warmUp() }
 
         val locale = Locale.getDefault()
         val languageTag = locale.toLanguageTag().replace("-Hant", "")

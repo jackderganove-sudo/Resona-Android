@@ -243,6 +243,7 @@ val EnableBetterLyricsPortatoKey = booleanKey("enableBetterLyricsPortato")
 val EnableYouLyPlusLyricsKey = booleanKey("enableYouLyPlusLyrics")
 val EnableBinimumLyricsKey = booleanKey("enableBinimumLyrics")
 val EnableLrcRedLyricsKey = booleanKey("enableLrcRedLyrics")
+val EnableAmllLyricsKey = booleanKey("enableAmllLyrics")
 val EnableSimpMusicLyricsKey = booleanKey("enableSimpMusicLyrics")
 val EnableMegalobizLyricsKey = booleanKey("enableMegalobizLyrics")
 val EnablePaxsenixLyricsKey = booleanKey("enablePaxsenixLyrics")
@@ -664,6 +665,7 @@ enum class QuickPicks {
 }
 
 enum class PreferredLyricsProvider {
+    AMLL,
     BETTER_LYRICS,
     BETTER_LYRICS_PORTATO,
     YOULY_PLUS,
@@ -681,6 +683,7 @@ enum class PreferredLyricsProvider {
 
 val DefaultLyricsProviderOrder =
     listOf(
+        PreferredLyricsProvider.AMLL,
         PreferredLyricsProvider.BETTER_LYRICS,
         PreferredLyricsProvider.BETTER_LYRICS_PORTATO,
         PreferredLyricsProvider.YOULY_PLUS,
@@ -719,8 +722,11 @@ fun deserializeLyricsProviderOrder(orderStr: String?): List<PreferredLyricsProvi
             else -> parsed
         }
 
+    // Resona: AMLL (syllable-timed, round 15) goes first for saved orders too;
+    // other new providers are appended.
     val missing = DefaultLyricsProviderOrder.filterNot { it in normalized }
-    return normalized + missing
+    val front = missing.filter { it == PreferredLyricsProvider.AMLL }
+    return front + normalized + (missing - front.toSet())
 }
 
 enum class PlayerButtonsStyle {
