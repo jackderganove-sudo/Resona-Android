@@ -45,6 +45,11 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
     private var z1 = FloatArray(0)
     private var z2 = FloatArray(0)
 
+    // Resona round 15: bass level for the background's bass pulse (only while a pulse is visible).
+    private val bassEnvelope = moe.rukamori.archivetune.resona.BassEnvelope().also {
+        moe.rukamori.archivetune.resona.ResonaBassMeter.register(it)
+    }
+
     fun setFilter(filter: SmartMixFilter) {
         requestedFilter = filter
     }
@@ -74,6 +79,11 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
         var sumSquares = 0.0
         var sampleCount = 0
         var channel = 0
+        val bass = moe.rukamori.archivetune.resona.ResonaBassMeter.enabled
+        val bassStartMs = if (bass) SystemClock.elapsedRealtime() else 0L
+        val sampleRate = format.sampleRate
+        var monoSum = 0f
+        var frameIndex = 0L
         if (format.encoding == C.ENCODING_PCM_16BIT) {
             while (inputBuffer.remaining() >= Short.SIZE_BYTES) {
                 val sample = inputBuffer.getShort() / PCM_16_SCALE
@@ -81,7 +91,13 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
                 sampleCount++
                 val processed = if (filtering) filterSample(sample, channel) else sample
                 output.putShort((processed * PCM_16_MAX).roundToInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
+                if (bass) monoSum += sample
                 channel = if (channel + 1 == channelCount) 0 else channel + 1
+                if (bass && channel == 0) {
+                    bassEnvelope.feed(monoSum / channelCount, sampleRate, bassStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1))
+                    monoSum = 0f
+                    frameIndex++
+                }
             }
         } else {
             while (inputBuffer.remaining() >= Float.SIZE_BYTES) {
@@ -89,7 +105,13 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
                 sumSquares += sample * sample
                 sampleCount++
                 output.putFloat(if (filtering) filterSample(sample, channel) else sample)
+                if (bass) monoSum += sample
                 channel = if (channel + 1 == channelCount) 0 else channel + 1
+                if (bass && channel == 0) {
+                    bassEnvelope.feed(monoSum / channelCount, sampleRate, bassStartMs + frameIndex * 1000L / sampleRate.coerceAtLeast(1))
+                    monoSum = 0f
+                    frameIndex++
+                }
             }
         }
         inputBuffer.position(inputBuffer.limit())
@@ -106,6 +128,7 @@ internal class SmartMixAudioProcessor : BaseAudioProcessor() {
         z2 = FloatArray(0)
         levelRms = 0f
         levelUpdatedAtMs = 0L
+        bassEnvelope.reset()
     }
 
     private fun filterSample(

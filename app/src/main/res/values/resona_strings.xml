@@ -32,8 +32,11 @@
     <string name="resona_tap_sync_done">All lines timed</string>
     <string name="resona_gradient_canvas">Animated gradient (canvas)</string>
     <string name="resona_gradient_cover">Animated gradient (cover)</string>
+    <string name="resona_gradient_cover_animated">Animated cover</string>
+    <string name="resona_bass_pulse">Bass pulse</string>
+    <string name="resona_bass_pulse_desc">The background swells slightly with the bass of what Resona is playing (measured in the app\'s own audio, never the microphone).</string>
     <string name="resona_gradient_static">Static gradient</string>
-    <string name="resona_gradient_desc">Always a colour gradient. Canvas: follows the colours of the song\'s canvas (the video stays hidden); without one the cover colours flow slowly. Pauses with the music and in battery saver.</string>
+    <string name="resona_gradient_desc">Canvas: follows the colours of the song\'s canvas (the video stays hidden); songs without one get the slowly turning, blurred cover. Cover gradient: the cover colours flow slowly. Animated cover: the blurred cover turns for every song. Pauses with the music, in the background and in battery saver.</string>
     <string name="resona_ai_sync">Sync with AI</string>
     <string name="resona_ai_calibrate">Calibrate with AI</string>
     <string name="resona_ai_start">Start</string>

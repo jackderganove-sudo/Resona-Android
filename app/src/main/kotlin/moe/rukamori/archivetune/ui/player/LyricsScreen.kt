@@ -777,6 +777,7 @@ private fun LyricsScreenBackground(
                     mediaId = mediaMetadata?.id,
                     coverColors = gradientColors,
                     isPlaying = resonaPlaying,
+                    coverUrl = mediaMetadata?.thumbnailUrl,
                 )
             }
 

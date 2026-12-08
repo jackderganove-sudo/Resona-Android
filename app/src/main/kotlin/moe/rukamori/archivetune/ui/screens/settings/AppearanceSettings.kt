@@ -505,6 +505,9 @@ fun AppearanceSettings(navController: NavController) {
             defaultValue = moe.rukamori.archivetune.resona.ResonaGradientMode.CANVAS,
         )
 
+    val (resonaBassPulse, onResonaBassPulseChange) =
+        rememberPreference(moe.rukamori.archivetune.resona.ResonaBassPulseKey, defaultValue = false)
+
     LaunchedEffect(isPlayerSliderStyleEnabled) {
         if (!isPlayerSliderStyleEnabled) {
             showSliderOptionDialog = false
@@ -891,9 +894,21 @@ fun AppearanceSettings(navController: NavController) {
                             when (it) {
                                 moe.rukamori.archivetune.resona.ResonaGradientMode.CANVAS -> stringResource(R.string.resona_gradient_canvas)
                                 moe.rukamori.archivetune.resona.ResonaGradientMode.COVER -> stringResource(R.string.resona_gradient_cover)
+                                moe.rukamori.archivetune.resona.ResonaGradientMode.COVER_ANIMATED -> stringResource(R.string.resona_gradient_cover_animated)
                                 moe.rukamori.archivetune.resona.ResonaGradientMode.STATIC -> stringResource(R.string.resona_gradient_static)
                             }
                         },
+                    )
+                }
+
+                // Resona round 15: background swells with the bass of the app's own playback.
+                item(visible = resonaGradientMode != moe.rukamori.archivetune.resona.ResonaGradientMode.STATIC) {
+                    SwitchPreference(
+                        title = { Text(stringResource(R.string.resona_bass_pulse)) },
+                        description = stringResource(R.string.resona_bass_pulse_desc),
+                        icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
+                        checked = resonaBassPulse,
+                        onCheckedChange = onResonaBassPulseChange,
                     )
                 }
 
