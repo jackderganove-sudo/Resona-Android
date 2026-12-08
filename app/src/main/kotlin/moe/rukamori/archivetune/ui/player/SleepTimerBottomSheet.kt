@@ -245,6 +245,30 @@ fun SleepTimerBottomSheet(
                 )
             }
 
+            // Resona round 15: stop after this song, right away (no timer).
+            val resonaPlayerConnection = moe.rukamori.archivetune.LocalPlayerConnection.current
+            if (resonaPlayerConnection != null) {
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        if (!starting) {
+                            starting = true
+                            feedback(HapticFeedbackType.Confirm)
+                            resonaPlayerConnection.service.sleepTimer.stopAfterCurrentSong()
+                            hideSheet()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.resona_stop_after_song),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
             Spacer(Modifier.height(28.dp))
 
             Row(

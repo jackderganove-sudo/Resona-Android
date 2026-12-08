@@ -45,6 +45,9 @@ data class QueueUiModel(
     val title: String?,
     val entries: QueueEntries,
     val duration: String,
+    // Resona round 15: remaining queue time = rest of current + these.
+    val afterCurrentMs: Long = 0L,
+    val currentDurationMs: Long = 0L,
     val currentId: String?,
     val playing: Boolean,
     val liked: Boolean,

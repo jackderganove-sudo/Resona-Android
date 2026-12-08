@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.queue.resonaSwipeToSkip
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
@@ -1015,7 +1016,8 @@ fun BottomSheetPlayer(
                                 }
                             }
                         }
-                    }.onFocusChanged { focusState ->
+                    }.then(Modifier.resonaSwipeToSkip(!state.isCollapsed))
+                    .onFocusChanged { focusState ->
                         isSheetSelfFocused = focusState.isFocused
                         if (!state.isCollapsed) {
                             expandedPlayerHeldFocus = focusState.hasFocus

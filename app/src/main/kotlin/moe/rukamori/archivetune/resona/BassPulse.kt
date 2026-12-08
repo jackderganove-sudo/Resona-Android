@@ -18,17 +18,17 @@ import kotlin.math.sqrt
 val ResonaBassPulseKey = booleanPreferencesKey("resona_bass_pulse")
 
 /**
- * Bass level of the app's own playback (never the microphone). The player's
- * audio processor feeds the mono mix through a two-stage 150 Hz low-pass;
- * every ~10 ms the RMS of that band becomes one value. Values are kept with
- * their time so the screen can read them [latencyMs] later — the audio
- * processor runs ahead of the speaker by about the AudioTrack buffer.
+ * Bass pulse of the app's own playback (never the microphone). The player's
+ * audio processor feeds the mono mix through a two-stage 150 Hz low-pass; a
+ * power follower (20 ms) gives the short-term bass level, sampled every
+ * 10 ms. The pulse is the *rise* above the level of the last ~0.6 s
+ * (ratio 1.3 → 0, 2.5 → 1), so kicks pulse and a steady bass line doesn't;
+ * fast attack, ~180 ms release. Values are kept with their time so the
+ * screen can read them [ResonaBassMeter.LATENCY_MS] later — the processor
+ * runs ahead of the speaker by about the AudioTrack buffer.
  *
- * The level is relative: an adaptive peak (decays over a few seconds) maps
- * the band to 0…1, and only the part above [KNEE] counts, so quiet bass
- * lines don't pulse but kicks do. Fast attack, ~180 ms release.
- *
- * Pure Kotlin (times passed in), so it is unit-testable.
+ * Same rules as the iPad's BassTimeline. Pure Kotlin (times passed in), so
+ * it is unit-testable.
  */
 class BassEnvelope(
     private val cutoffHz: Double = 150.0,
@@ -37,12 +37,13 @@ class BassEnvelope(
 ) {
     private var sampleRate = 0
     private var alpha = 0.0
+    private var beta = 0.0
     private var lp1 = 0.0
     private var lp2 = 0.0
+    private var power = 0.0
     private var chunkFrames = 0
     private var frames = 0
-    private var sumSquares = 0.0
-    private var peak = PEAK_FLOOR
+    private var slow = 0.0
     private var envelope = 0.0
 
     private val times = LongArray(ringSize)
@@ -54,39 +55,30 @@ class BassEnvelope(
     private fun configure(rate: Int) {
         sampleRate = rate
         alpha = 1.0 - exp(-2.0 * PI * cutoffHz / rate)
+        beta = 1.0 - exp(-1.0 / (rate * POWER_SECONDS))
         chunkFrames = max(1, (rate * chunkMs / 1000.0).toInt())
         frames = 0
-        sumSquares = 0.0
     }
 
-    /**
-     * One mono frame ([sample] in −1…1). [nowMs] is the time the chunk is
-     * stamped with when it completes.
-     */
+    /** One mono frame ([sample] in −1…1); [nowMs] stamps the chunk it completes. */
     fun feed(sample: Float, rate: Int, nowMs: Long) {
         if (rate <= 0) return
         if (rate != sampleRate) configure(rate)
         lp1 += alpha * (sample - lp1)
         lp2 += alpha * (lp1 - lp2)
-        sumSquares += lp2 * lp2
+        power += beta * (lp2 * lp2 - power)
         if (++frames >= chunkFrames) {
-            push(sqrt(sumSquares / frames), nowMs)
+            push(sqrt(power), nowMs)
             frames = 0
-            sumSquares = 0.0
         }
     }
 
-    private fun push(rms: Double, nowMs: Long) {
-        val chunkSeconds = chunkMs / 1000.0
-        peak = max(max(rms, PEAK_FLOOR), peak * exp(-chunkSeconds / PEAK_DECAY_SECONDS))
-        val relative = rms / peak
-        val target = ((relative - KNEE) / (1.0 - KNEE)).coerceIn(0.0, 1.0)
-        envelope =
-            if (target > envelope) {
-                target
-            } else {
-                envelope * exp(-chunkSeconds / RELEASE_SECONDS)
-            }
+    private fun push(fast: Double, nowMs: Long) {
+        val chunkSeconds = chunkFrames.toDouble() / sampleRate
+        val ratio = fast / max(slow, FLOOR)
+        val target = ((ratio - RATIO_START) / (RATIO_FULL - RATIO_START)).coerceIn(0.0, 1.0)
+        slow += (1.0 - exp(-chunkSeconds / SLOW_SECONDS)) * (fast - slow)
+        envelope = if (target > envelope) target else envelope * exp(-chunkSeconds / RELEASE_SECONDS)
         val next = (writeIndex + 1) % ringSize
         times[next] = nowMs
         values[next] = envelope.toFloat()
@@ -109,18 +101,20 @@ class BassEnvelope(
     fun reset() {
         lp1 = 0.0
         lp2 = 0.0
+        power = 0.0
         frames = 0
-        sumSquares = 0.0
-        peak = PEAK_FLOOR
+        slow = 0.0
         envelope = 0.0
         times.fill(0L)
         values.fill(0f)
     }
 
     companion object {
-        const val KNEE = 0.55
-        const val PEAK_FLOOR = 0.02
-        const val PEAK_DECAY_SECONDS = 4.0
+        const val POWER_SECONDS = 0.02
+        const val SLOW_SECONDS = 0.6
+        const val RATIO_START = 1.3
+        const val RATIO_FULL = 2.5
+        const val FLOOR = 0.01
         const val RELEASE_SECONDS = 0.18
         const val STALE_MS = 250L
     }

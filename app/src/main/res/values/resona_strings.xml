@@ -190,4 +190,15 @@
         <item quantity="one">%d hour</item>
         <item quantity="other">%d hours</item>
     </plurals>
+    <string name="resona_stop_after_song">Stop after this song</string>
+    <string name="resona_queue_remaining">%1$s left</string>
+    <string name="resona_insert_at_position">Insert at position…</string>
+    <string name="resona_insert_at_position_hint">Position 1–%1$d</string>
+    <string name="resona_swipe_anywhere">Swipe in the player to skip</string>
+    <string name="resona_swipe_anywhere_desc">Swipe left anywhere in the player for the next song, right for the previous one</string>
+    <string name="resona_hold_next">Hold next for 2× speed</string>
+    <string name="resona_hold_next_desc">While you hold the next button, the song plays at double speed; a short tap still skips</string>
+    <string name="resona_play_pause_fade">Soft pause and resume</string>
+    <string name="resona_play_pause_fade_off">Off</string>
+    <string name="resona_play_pause_fade_ms">%1$d ms</string>
 </resources>

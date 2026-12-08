@@ -55,6 +55,15 @@ class SleepTimer(
             }
     }
 
+    /** Resona round 15: "Stop after this song" — pause when the current song ends (no timer). */
+    val stopsAfterCurrentSong: Boolean
+        get() = pauseWhenSongEnd && triggerTime == -1L && sleepTimerJob == null
+
+    fun stopAfterCurrentSong() {
+        clear()
+        pauseWhenSongEnd = true
+    }
+
     fun clear() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null

@@ -255,6 +255,10 @@ class PlayerConnection(
         service.playNext(items)
     }
 
+    fun insertAt(item: MediaItem, position: Int) {
+        service.insertAt(listOf(item), position)
+    }
+
     fun moveQueueItemToNext(mediaItemIndex: Int) {
         service.moveQueueItemToNext(mediaItemIndex)
     }

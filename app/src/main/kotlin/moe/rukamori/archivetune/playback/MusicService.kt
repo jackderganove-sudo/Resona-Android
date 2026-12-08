@@ -695,6 +695,12 @@ class MusicService :
     var playerVolume = MutableStateFlow(1f)
     private val audioFocusVolumeFactor = MutableStateFlow(1f)
     private val sleepTimerVolumeFactor = MutableStateFlow(1f)
+
+    // Resona round 15: soft fade on pause/resume (PlayPauseFade).
+    private val playPauseFadeFactor = MutableStateFlow(1f)
+
+    @Volatile
+    private var playPauseFadeMs = moe.rukamori.archivetune.resona.DEFAULT_PLAY_PAUSE_FADE_MS.toLong()
     val recapAudioMuted = MutableStateFlow(false)
     val recapQueueActive = MutableStateFlow(false)
     private var recapAudioQueue: Queue? = null
@@ -1331,6 +1337,17 @@ class MusicService :
                 },
             ).apply {
                 addListener(audioEffectPlayerListener)
+                val fadeHandler = android.os.Handler(applicationLooper)
+                playPauseFade =
+                    moe.rukamori.archivetune.resona.PlayPauseFade(
+                        durationMs = { playPauseFadeMs },
+                        now = { android.os.SystemClock.uptimeMillis() },
+                        schedule = { delayMs, step -> fadeHandler.postDelayed(step, delayMs) },
+                        setFactor = { factor ->
+                            playPauseFadeFactor.value = factor
+                            applyEffectiveVolumeImmediately()
+                        },
+                    )
             }
         castPlaybackRepository = CastPlaybackRepositoryLocator.get(this)
         player =
@@ -1407,6 +1424,12 @@ class MusicService :
                 playVideoAsOfficialAudio = enabled
                 requestOfficialAudioSubstitution()
             }
+        dataStore.data
+            .map { preferences ->
+                preferences[moe.rukamori.archivetune.resona.PlayPauseFadeMsKey]
+                    ?: moe.rukamori.archivetune.resona.DEFAULT_PLAY_PAUSE_FADE_MS
+            }.distinctUntilChanged()
+            .collect(scope) { ms -> playPauseFadeMs = ms.coerceIn(0, 2_000).toLong() }
         widgetUpdater =
             MusicServiceWidgetUpdater(
                 service = this,
@@ -2886,8 +2909,9 @@ class MusicService :
         val safeAudioFocusVolumeFactor =
             audioFocusVolumeFactor.takeIf { it.isFinite() }?.coerceIn(MIN_AUDIO_FOCUS_VOLUME_FACTOR, 1f) ?: 1f
         val safeSleepTimerVolumeFactor = sleepTimerVolumeFactor.value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
+        val safeFadeFactor = playPauseFadeFactor.value.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
         return if (recapAudioMuted.value) 0f else
-            (safePlayerVolume * safeNormalizeFactor * safeAudioFocusVolumeFactor * safeSleepTimerVolumeFactor)
+            (safePlayerVolume * safeNormalizeFactor * safeAudioFocusVolumeFactor * safeSleepTimerVolumeFactor * safeFadeFactor)
                 .coerceIn(0f, maxSafeGainFactor)
     }
 
@@ -5095,6 +5119,24 @@ class MusicService :
 
         player.addMediaItems(insertionIndex, allowedItems.map { it.withQueueEntry(recommended = false, id = java.util.UUID.randomUUID().toString()) })
         playNextShuffleOrder?.let(localPlayer::setShuffleOrder)
+        player.prepare()
+    }
+
+    /** Resona round 15: insert at queue position [position] (1 = first entry). */
+    fun insertAt(items: List<MediaItem>, position: Int) {
+        if (isTogetherGuestSession()) {
+            addToQueue(items)
+            return
+        }
+        val allowedItems =
+            items
+                .filterBlockedArtists(blockedArtistIds)
+                .filterVideo(hideMusicVideos)
+        if (allowedItems.isEmpty()) return
+        cancelPendingPersistedQueueRestore()
+        suppressAutoPlayback = false
+        val index = moe.rukamori.archivetune.resona.queue.QueueExtras.insertIndex(position, player.mediaItemCount)
+        player.addMediaItems(index, allowedItems.map { it.withQueueEntry(recommended = false, id = java.util.UUID.randomUUID().toString()) })
         player.prepare()
     }
 

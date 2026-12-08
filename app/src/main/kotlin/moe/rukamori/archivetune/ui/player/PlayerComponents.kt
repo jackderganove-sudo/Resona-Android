@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -1104,7 +1105,8 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .size(width = sideButtonWidth, height = sideButtonHeight)
-                                .clip(RoundedCornerShape(32.dp)),
+                                .clip(RoundedCornerShape(32.dp))
+                                .resonaHoldFastForward(),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.skip_next),
@@ -1214,6 +1216,7 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .size(52.dp)
+                                .resonaHoldFastForward()
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(textBackgroundColor.copy(alpha = 0.08f))
                                 .clickable(enabled = canSkipNext) {
@@ -1421,7 +1424,7 @@ fun PlayerPlaybackControls(
                             enabled = canSkipNext,
                             shape = RoundedCornerShape(largeRadius),
                             color = textBackgroundColor.copy(alpha = 0.15f),
-                            modifier = Modifier.size(large),
+                            modifier = Modifier.size(large).resonaHoldFastForward(),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -1595,7 +1598,8 @@ fun PlayerPlaybackControls(
                         modifier =
                             Modifier
                                 .size(32.dp)
-                                .align(Alignment.Center),
+                                .align(Alignment.Center)
+                                .resonaHoldFastForward(),
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             playerConnection.seekToNext()
@@ -1738,7 +1742,8 @@ fun PlayerPlaybackControls(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .height(56.dp),
+                                    .height(56.dp)
+                                    .resonaHoldFastForward(),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
@@ -3019,6 +3024,7 @@ internal fun V8TransportControls(
             enabled = canSkipNext,
             touchSize = 64.dp,
             iconSize = 44.dp,
+            holdFastForward = true,
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onNextClick()
@@ -3035,6 +3041,7 @@ private fun V8TransportButton(
     enabled: Boolean,
     touchSize: androidx.compose.ui.unit.Dp,
     iconSize: androidx.compose.ui.unit.Dp,
+    holdFastForward: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -3042,7 +3049,7 @@ private fun V8TransportButton(
         enabled = enabled,
         shape = CircleShape,
         color = Color.Transparent,
-        modifier = Modifier.size(touchSize),
+        modifier = Modifier.size(touchSize).then(if (holdFastForward) Modifier.resonaHoldFastForward() else Modifier),
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -4952,7 +4959,8 @@ fun V10PlayerContent(
                     },
                     accent = accent,
                     field = field,
-                    size = 80.dp
+                    size = 80.dp,
+                    modifier = Modifier.resonaHoldFastForward(),
                 ) {
                     Icon(painter = painterResource(R.drawable.skip_next), contentDescription = "Next", modifier = Modifier.size(34.dp))
                 }
@@ -5165,6 +5173,7 @@ internal fun EditorialCircleButton(
     accent: Color,
     field: Color,
     size: Dp,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -5178,7 +5187,7 @@ internal fun EditorialCircleButton(
         label = "CircleButtonScale"
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(size)
             .graphicsLayer {
                 scaleX = scale

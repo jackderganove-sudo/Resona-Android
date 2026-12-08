@@ -28,6 +28,10 @@ class ObserveQueueUseCase @Inject constructor(private val repository: QueueRepos
                         entry.current, entry.recommended)
                 }),
                 duration = makeTimeString(playback.entries.sumOf { it.metadata.duration.coerceAtLeast(0).toLong() } * 1000L),
+                afterCurrentMs = moe.rukamori.archivetune.resona.queue.QueueExtras.afterCurrentMs(
+                    playback.entries.map { it.metadata.duration }, playback.entries.indexOfFirst { it.current },
+                ),
+                currentDurationMs = (playback.entries.firstOrNull { it.current }?.metadata?.duration ?: 0).coerceAtLeast(0) * 1000L,
                 currentId = playback.entries.firstOrNull { it.current }?.id,
                 playing = playback.playing, liked = extra.liked, shuffle = playback.shuffle, repeatMode = playback.repeat,
                 locked = locked || extra.guest, guest = extra.guest, autoplay = autoplay, autoplayAvailable = available,

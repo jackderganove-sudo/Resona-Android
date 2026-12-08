@@ -369,6 +369,22 @@ fun PlayerMenu(
                     ),
                 )
             }
+            // Resona round 15: stop after this song (toggle).
+            run {
+                val sleepTimer = playerConnection.service.sleepTimer
+                val stopsAfter = sleepTimer.stopsAfterCurrentSong
+                add(
+                    MenuAction(
+                        label = stringResource(R.string.resona_stop_after_song),
+                        icon = R.drawable.bedtime,
+                        active = stopsAfter,
+                        onClick = {
+                            if (stopsAfter) sleepTimer.clear() else sleepTimer.stopAfterCurrentSong()
+                            onDismiss()
+                        },
+                    ),
+                )
+            }
             if (!isLocalMedia && !mediaMetadata.isPodcast) {
                 add(
                     MenuAction(

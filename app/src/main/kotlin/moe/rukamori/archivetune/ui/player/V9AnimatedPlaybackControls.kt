@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
@@ -220,6 +221,7 @@ fun V9AnimatedPlaybackControls(
                     .fillMaxHeight()
                     .clip(CircleShape)
                     .background(colorNextButton)
+                    .resonaHoldFastForward()
                     .clickable {
                         lastClicked = V9PlaybackButtonType.NEXT
                         clickTrigger++

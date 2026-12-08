@@ -142,8 +142,22 @@ fun QueueHeader(
                 }
             }
         }
+        // Resona round 15: how long the queue still runs (rest of this song + the ones after it).
+        val resonaConnection = moe.rukamori.archivetune.LocalPlayerConnection.current
+        val resonaRemaining by androidx.compose.runtime.produceState(0L, model.afterCurrentMs, model.currentDurationMs, model.playing, resonaConnection) {
+            while (true) {
+                val player = resonaConnection?.player
+                value = moe.rukamori.archivetune.resona.queue.QueueExtras.remainingMs(
+                    model.afterCurrentMs, model.currentDurationMs, player?.currentPosition ?: 0L,
+                    player?.playbackParameters?.speed ?: 1f,
+                )
+                if (!model.playing) break
+                kotlinx.coroutines.delay(1_000)
+            }
+        }
         Text(
-            text = pluralStringResource(if (model.episodeQueue) R.plurals.n_episode else R.plurals.n_song, model.entries.values.size, model.entries.values.size) + " · " + model.duration,
+            text = pluralStringResource(if (model.episodeQueue) R.plurals.n_episode else R.plurals.n_song, model.entries.values.size, model.entries.values.size) + " · " + model.duration +
+                (if (model.currentId != null) " · " + stringResource(R.string.resona_queue_remaining, makeTimeString(resonaRemaining)) else ""),
             style = MaterialTheme.typography.labelMedium,
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),

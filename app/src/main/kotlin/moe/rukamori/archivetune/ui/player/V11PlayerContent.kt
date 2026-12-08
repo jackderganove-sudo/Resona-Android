@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -949,7 +950,7 @@ private fun V11TransportGroup(
                     height = height,
                     restingRound = true,
                     interactionSource = interaction,
-                    modifier = Modifier.weight(1f).animateWidth(interaction),
+                    modifier = Modifier.weight(1f).animateWidth(interaction).resonaHoldFastForward(),
                 ) {
                     Icon(painterResource(R.drawable.skip_next), contentDescription = nextLabel, modifier = Modifier.size(height * 0.4f))
                 }

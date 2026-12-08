@@ -24,6 +24,24 @@ internal class SwappableLocalPlayer(
 ) : ForwardingPlayer(initial) {
     private val trackedListeners = mutableListOf<Player.Listener>()
 
+    /** Resona round 15: soft fade on pause/resume (set by MusicService). */
+    var playPauseFade: moe.rukamori.archivetune.resona.PlayPauseFade? = null
+
+    override fun setPlayWhenReady(playWhenReady: Boolean) {
+        val fade = playPauseFade ?: return super.setPlayWhenReady(playWhenReady)
+        fade.request(playWhenReady, playing = super.isPlaying()) { super.setPlayWhenReady(it) }
+    }
+
+    override fun play() {
+        val fade = playPauseFade ?: return super.play()
+        fade.request(true, playing = super.isPlaying()) { if (it) super.play() else super.pause() }
+    }
+
+    override fun pause() {
+        val fade = playPauseFade ?: return super.pause()
+        fade.request(false, playing = super.isPlaying()) { if (it) super.play() else super.pause() }
+    }
+
     val exoPlayer: ExoPlayer
         get() = wrappedPlayer as ExoPlayer
 

@@ -28,14 +28,16 @@ class BassPulseTest {
     }
 
     @Test
-    fun steadyBassSettlesBelowFullPulse() {
+    fun steadyBassDoesNotPulse() {
         val env = BassEnvelope()
-        val t = env.sine(60.0, 0.5, 3.0)
-        // Constant level = adaptive peak, so relative level 1 → still full pulse; but…
-        val steady = env.levelAt(t, 0)
-        // …a quieter steady bass after a loud one fades out completely.
+        var t = env.sine(60.0, 0.5, 1.0)
+        var maxSteady = 0f
+        repeat(20) {
+            t = env.sine(60.0, 0.5, 0.1, t)
+            maxSteady = maxOf(maxSteady, env.levelAt(t, 0))
+        }
         val t2 = env.sine(60.0, 0.15, 1.0, t)
-        assertTrue(steady > 0.9f)
+        assertTrue(maxSteady < 0.1f)
         assertEquals(0f, env.levelAt(t2, 0), 0.01f)
     }
 
@@ -67,7 +69,7 @@ class BassPulseTest {
         t = env.sine(60.0, 0.8, 0.1, t)
         val kickEnd = t
         t = env.sine(60.0, 0.0, 0.7, t)
-        // 700 ms later the silent part is current, the kick is what was heard 700 ms ago.
+        // 700 ms later the silent part is current; the kick is what was heard 700 ms ago.
         assertTrue(env.levelAt(t, 0) < 0.05f)
         assertTrue(env.levelAt(t, t - kickEnd) > 0.8f)
         // Nothing fed for a second: stale → 0.

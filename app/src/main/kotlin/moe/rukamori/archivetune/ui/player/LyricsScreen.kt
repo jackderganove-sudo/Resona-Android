@@ -9,6 +9,7 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import moe.rukamori.archivetune.resona.resonaHoldFastForward
 import android.content.res.Configuration
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
@@ -1261,6 +1262,7 @@ private fun AppleMusicControls(
                 touchSize = 68.dp,
                 foregroundColor = foregroundColor,
                 onClick = onNextClick,
+                modifier = Modifier.resonaHoldFastForward(),
             )
         }
 

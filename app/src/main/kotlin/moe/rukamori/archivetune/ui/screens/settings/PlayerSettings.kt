@@ -617,6 +617,48 @@ fun PlayerSettings(navController: NavController) {
                     }
                 }
 
+                // Resona round 15: player gestures and soft pause.
+                item {
+                    val (swipeAnywhere, onSwipeAnywhereChange) =
+                        rememberPreference(moe.rukamori.archivetune.resona.queue.PlayerSwipeAnywhereKey, defaultValue = true)
+                    val (holdNext, onHoldNextChange) =
+                        rememberPreference(moe.rukamori.archivetune.resona.HoldNextFastForwardKey, defaultValue = true)
+                    val (fadeMs, onFadeMsChange) =
+                        rememberPreference(
+                            moe.rukamori.archivetune.resona.PlayPauseFadeMsKey,
+                            defaultValue = moe.rukamori.archivetune.resona.DEFAULT_PLAY_PAUSE_FADE_MS,
+                        )
+                    val fadeContext = androidx.compose.ui.platform.LocalContext.current
+                    androidx.compose.foundation.layout.Column {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.resona_swipe_anywhere)) },
+                            description = stringResource(R.string.resona_swipe_anywhere_desc),
+                            icon = { Icon(painterResource(R.drawable.swipe), null) },
+                            checked = swipeAnywhere,
+                            onCheckedChange = onSwipeAnywhereChange,
+                        )
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.resona_hold_next)) },
+                            description = stringResource(R.string.resona_hold_next_desc),
+                            icon = { Icon(painterResource(R.drawable.fast_forward), null) },
+                            checked = holdNext,
+                            onCheckedChange = onHoldNextChange,
+                        )
+                        NumberPickerPreference(
+                            title = { Text(stringResource(R.string.resona_play_pause_fade)) },
+                            icon = { Icon(painterResource(R.drawable.volume_up), null) },
+                            value = (fadeMs / 50).coerceIn(0, 20),
+                            onValueChange = { onFadeMsChange(it * 50) },
+                            minValue = 0,
+                            maxValue = 20,
+                            valueText = {
+                                if (it == 0) fadeContext.getString(R.string.resona_play_pause_fade_off)
+                                else fadeContext.getString(R.string.resona_play_pause_fade_ms, it * 50)
+                            },
+                        )
+                    }
+                }
+
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.persistent_queue)) },

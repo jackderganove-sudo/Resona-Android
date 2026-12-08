@@ -268,6 +268,20 @@ fun SongMenu(
         mutableStateOf(false)
     }
 
+    // Resona round 15: insert at queue position N.
+    var showInsertAtDialog by rememberSaveable { mutableStateOf(false) }
+    if (showInsertAtDialog) {
+        moe.rukamori.archivetune.resona.queue.InsertAtPositionDialog(
+            queueSize = playerConnection.player.mediaItemCount,
+            onDismiss = {
+                showInsertAtDialog = false
+                onDismiss()
+            },
+            // The dialog closes itself after Done (onDismiss above).
+            onInsert = { position -> playerConnection.insertAt(song.toMediaItem(), position) },
+        )
+    }
+
     var showErrorPlaylistAddDialog by rememberSaveable {
         mutableStateOf(false)
     }
@@ -441,6 +455,13 @@ fun SongMenu(
                         onDismiss()
                         playerConnection.addToQueue(song.toMediaItem())
                     },
+                ),
+            )
+            add(
+                MenuAction(
+                    label = stringResource(R.string.resona_insert_at_position),
+                    icon = R.drawable.playlist_add,
+                    onClick = { showInsertAtDialog = true },
                 ),
             )
             if (!isLocalSong) {

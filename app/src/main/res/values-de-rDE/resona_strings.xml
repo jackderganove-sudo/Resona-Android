@@ -663,4 +663,15 @@
         <item quantity="one">%d Stunde</item>
         <item quantity="other">%d Stunden</item>
     </plurals>
+    <string name="resona_stop_after_song">Nach diesem Song stoppen</string>
+    <string name="resona_queue_remaining">noch %1$s</string>
+    <string name="resona_insert_at_position">An Position einfügen…</string>
+    <string name="resona_insert_at_position_hint">Position 1–%1$d</string>
+    <string name="resona_swipe_anywhere">Im Player wischen zum Überspringen</string>
+    <string name="resona_swipe_anywhere_desc">Überall im Player nach links wischen für den nächsten Song, nach rechts für den vorherigen</string>
+    <string name="resona_hold_next">Weiter halten für 2× Tempo</string>
+    <string name="resona_hold_next_desc">Solange du die Weiter-Taste hältst, läuft der Song doppelt so schnell; kurz tippen springt weiter</string>
+    <string name="resona_play_pause_fade">Sanft pausieren und fortsetzen</string>
+    <string name="resona_play_pause_fade_off">Aus</string>
+    <string name="resona_play_pause_fade_ms">%1$d ms</string>
 </resources>

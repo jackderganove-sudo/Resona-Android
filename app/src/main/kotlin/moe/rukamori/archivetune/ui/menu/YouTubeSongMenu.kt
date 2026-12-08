@@ -157,6 +157,20 @@ fun YouTubeSongMenu(
         mutableStateOf(false)
     }
 
+    // Resona round 15: insert at queue position N.
+    var showInsertAtDialog by rememberSaveable { mutableStateOf(false) }
+    if (showInsertAtDialog) {
+        moe.rukamori.archivetune.resona.queue.InsertAtPositionDialog(
+            queueSize = playerConnection.player.mediaItemCount,
+            onDismiss = {
+                showInsertAtDialog = false
+                onDismiss()
+            },
+            // The dialog closes itself after Done (onDismiss above).
+            onInsert = { position -> playerConnection.insertAt(song.toMediaItem(), position) },
+        )
+    }
+
     AddToPlaylistDialog(
         isVisible = showChoosePlaylistDialog,
         onGetSong = {
@@ -280,6 +294,11 @@ fun YouTubeSongMenu(
                     onDismiss()
                     playerConnection.addToQueue(song.toMediaItem())
                 },
+            ),
+            MenuAction(
+                label = stringResource(R.string.resona_insert_at_position),
+                icon = R.drawable.playlist_add,
+                onClick = { showInsertAtDialog = true },
             ),
             MenuAction(
                 label = stringResource(R.string.start_radio),
