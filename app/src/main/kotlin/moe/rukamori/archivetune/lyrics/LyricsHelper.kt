@@ -134,6 +134,10 @@ class LyricsHelper
             preferredProviderOnly: Boolean = false,
             forceRefresh: Boolean = false,
         ): FetchedLyrics = withContext(Dispatchers.IO) {
+            // Resona round 15: the user's own version ranks above every provider.
+            moe.rukamori.archivetune.resona.editor.OwnLyricsStore.get(mediaMetadata.id)?.let { own ->
+                return@withContext FetchedLyrics(lyrics = own.lyrics, providerName = own.label)
+            }
             val ordered = orderedProviders()
             val providers = if (preferredProviderOnly) ordered.take(1) else ordered
             val request = RequestKey(

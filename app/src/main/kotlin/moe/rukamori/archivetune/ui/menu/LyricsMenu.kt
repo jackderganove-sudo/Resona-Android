@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -194,21 +195,33 @@ fun LyricsMenu(
         moe.rukamori.archivetune.resona.ResonaTapSyncDialog(
             lyrics = lyricsProvider()?.lyrics.orEmpty(),
             positionMs = { tapSyncPlayer.player.currentPosition },
-            onSave = { viewModel.updateLyrics(mediaMetadataProvider(), it) },
+            onSave = {
+                val metadata = mediaMetadataProvider()
+                moe.rukamori.archivetune.resona.editor.OwnLyricsStore.updateIfPresent(metadata.id, it)
+                viewModel.updateLyrics(metadata, it, provider = moe.rukamori.archivetune.resona.editor.OwnLyricsStore.get(metadata.id)?.label)
+            },
             onDismiss = { showTapSync = false },
         )
     }
 
+    // Resona round 15: lyrics editor; saving makes the song's "own version".
     if (showEditDialog) {
-        TextFieldDialog(
-            onDismiss = { showEditDialog = false },
-            icon = { Icon(painter = painterResource(R.drawable.edit), contentDescription = null) },
-            title = { Text(text = mediaMetadataProvider().title) },
-            initialTextFieldValue = TextFieldValue(moe.rukamori.archivetune.resona.ResonaLyricsText.editable(lyricsProvider()?.lyrics.orEmpty())),
-            singleLine = false,
-            onDone = {
-                viewModel.updateLyrics(mediaMetadataProvider(), it)
+        val metadata = mediaMetadataProvider()
+        val ownLabel = stringResource(R.string.lyrics_own_version)
+        moe.rukamori.archivetune.resona.editor.ResonaLyricsEditor(
+            initialLyrics = lyricsProvider()?.lyrics?.takeIf { it != LyricsEntity.LYRICS_NOT_FOUND }.orEmpty(),
+            title = metadata.title,
+            hasOwnVersion = moe.rukamori.archivetune.resona.editor.OwnLyricsStore.has(metadata.id),
+            player = { tapSyncPlayer?.player },
+            onSave = { lrc ->
+                moe.rukamori.archivetune.resona.editor.OwnLyricsStore.save(metadata.id, lrc, ownLabel)
+                viewModel.updateLyrics(metadata, lrc, provider = ownLabel)
             },
+            onReset = {
+                moe.rukamori.archivetune.resona.editor.OwnLyricsStore.remove(metadata.id)
+                viewModel.refetchLyrics(metadata)
+            },
+            onDismiss = { showEditDialog = false },
         )
     }
 
@@ -227,7 +240,10 @@ fun LyricsMenu(
             lyrics = lyricsProvider()?.lyrics.orEmpty(),
             mediaId = metadata.id,
             durationSeconds = metadata.duration,
-            onSave = { viewModel.updateLyrics(metadata, it) },
+            onSave = {
+                moe.rukamori.archivetune.resona.editor.OwnLyricsStore.updateIfPresent(metadata.id, it)
+                viewModel.updateLyrics(metadata, it, provider = moe.rukamori.archivetune.resona.editor.OwnLyricsStore.get(metadata.id)?.label)
+            },
             onSearchOther = { showSearchDialog = true },
             onDismiss = { showAISync = false },
         )
@@ -708,6 +724,13 @@ fun LyricsMenu(
         }
     }
 
+    // Resona round 15: the own version is stored but another version is active.
+    val ownMediaId = mediaMetadataProvider().id
+    val activeLyrics = lyricsProvider()?.lyrics
+    val ownVersion = remember(ownMediaId, activeLyrics, showEditDialog) {
+        moe.rukamori.archivetune.resona.editor.OwnLyricsStore.get(ownMediaId)?.takeIf { it.lyrics != activeLyrics }
+    }
+
     LazyColumn(
         userScrollEnabled = true,
         contentPadding =
@@ -718,6 +741,22 @@ fun LyricsMenu(
                 bottom = 8.dp + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
             ),
     ) {
+        if (ownVersion != null) {
+            item {
+                MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
+                    androidx.compose.material3.ListItem(
+                        headlineContent = { Text(stringResource(R.string.lyrics_use_own_version)) },
+                        supportingContent = { Text(stringResource(R.string.lyrics_use_own_version_hint)) },
+                        leadingContent = { Icon(painterResource(R.drawable.restore), null) },
+                        colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        modifier = Modifier.clickable {
+                            viewModel.updateLyrics(mediaMetadataProvider(), ownVersion.lyrics, provider = ownVersion.label)
+                            onDismiss()
+                        },
+                    )
+                }
+            }
+        }
         item {
             MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
                 NewActionGrid(
