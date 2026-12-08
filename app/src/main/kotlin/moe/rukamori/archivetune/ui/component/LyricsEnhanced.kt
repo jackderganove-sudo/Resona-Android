@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -81,6 +82,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -182,6 +184,12 @@ fun LyricsEnhanced(
     val lyricsFontFamily = rememberArchiveTuneLyricsFontFamily()
 
     val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
+    // Resona round 15: word style; the renderer reads it in the draw phase.
+    val wordStyle by rememberEnumPreference(
+        moe.rukamori.archivetune.constants.LyricsWordStyleKey,
+        com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.FILL,
+    )
+    SideEffect { com.mocharealm.accompanist.lyrics.ui.ResonaWordStyles.style = wordStyle }
     val textColor =
         textColorOverride ?: if (playerBackground == PlayerBackgroundStyle.DEFAULT) {
             MaterialTheme.colorScheme.onBackground
@@ -240,8 +248,8 @@ fun LyricsEnhanced(
                 .orEmpty()
         }
     val syncedLyrics =
-        remember(lyricsEntries, isWordSyncedFormat, romanizationMap) {
-            buildSyncedLyrics(lyricsEntries, isWordSyncedFormat, romanizationMap)
+        remember(lyricsEntries, isWordSyncedFormat, romanizationMap, wordStyle) {
+            buildSyncedLyrics(lyricsEntries, isWordSyncedFormat, romanizationMap, wordStyle)
         }
 
     val leadMs =
@@ -639,9 +647,25 @@ fun LyricsEnhanced(
                                         ),
                             )
                         }
-                        if (sourceLabel != null) {
+                        // Resona round 15: mark estimated word timing (line-synced source).
+                        val estimatedNote = stringResource(R.string.lyrics_word_timing_estimated)
+                        val karaokeLabel =
+                            remember(sourceLabel, isWordSyncedFormat, wordStyle, estimatedNote) {
+                                if (sourceLabel != null && !isWordSyncedFormat &&
+                                    wordStyle != com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.OFF
+                                ) {
+                                    buildAnnotatedString {
+                                        append(sourceLabel)
+                                        append(" · ")
+                                        append(estimatedNote)
+                                    }
+                                } else {
+                                    sourceLabel
+                                }
+                            }
+                        if (karaokeLabel != null) {
                             KaraokeLyricsSourceLabel(
-                                text = sourceLabel,
+                                text = karaokeLabel,
                                 textColor = textColor,
                                 listState = karaokeLyricsListState,
                                 anchorOffset = lyricsViewportAnchor.offset - singerLaneHeight,
@@ -1147,11 +1171,17 @@ private fun List<WordTimestamp>.toKaraokeSyllables(phonetics: List<String?>): Li
 
 private fun Double.toMilliseconds(): Int = (this * 1000.0).roundToInt().coerceAtLeast(0)
 
+/** Resona: every syllable lit at [at] (style "Off": line only). */
+private fun List<KaraokeSyllable>.lightAt(at: Int): List<KaraokeSyllable> =
+    map { it.copy(start = at, end = at + MIN_KARAOKE_SYLLABLE_DURATION_MS) }
+
 private fun buildSyncedLyrics(
     entries: List<LyricsEntry>,
     isWordSynced: Boolean,
     romanizationMap: Map<Int, List<String?>>,
+    wordStyle: com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle = com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.FILL,
 ): SyncedLyrics {
+    val lineOnly = wordStyle == com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.OFF
     if (entries.isEmpty()) return SyncedLyrics(emptyList())
     val lines = mutableListOf<ISyncedLine>()
 
@@ -1172,9 +1202,10 @@ private fun buildSyncedLyrics(
 
             val wordsForMain = if (mainWords.isNotEmpty()) mainWords else entry.words!!
             val wordPhonetics = romanizationMap[index] ?: emptyList()
-            val mainSyllables = wordsForMain.toKaraokeSyllables(wordPhonetics)
-
             val lineStart = entry.time.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val realSyllables = wordsForMain.toKaraokeSyllables(wordPhonetics)
+            // Style "Off": the whole line lights up at its start (no word progression).
+            val mainSyllables = if (lineOnly) realSyllables.lightAt(lineStart) else realSyllables
             val lineEnd =
                 if (entry.durationMs > 0L) {
                     (entry.time + entry.durationMs).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
@@ -1185,7 +1216,7 @@ private fun buildSyncedLyrics(
 
             val accompanimentLines =
                 if (mainWords.isNotEmpty() && bgWords.isNotEmpty()) {
-                    val bgSyllables = bgWords.toKaraokeSyllables(emptyList())
+                    val bgSyllables = bgWords.toKaraokeSyllables(emptyList()).let { if (lineOnly) it.lightAt(it.minOf(KaraokeSyllable::start)) else it }
                     val bgStart = bgSyllables.minOf(KaraokeSyllable::start)
                     val bgEnd = bgSyllables.maxOf(KaraokeSyllable::end)
                     if (bgEnd > bgStart) {
@@ -1239,6 +1270,8 @@ private fun buildSyncedLyrics(
                     romanizedText = romanizationMap[index]?.firstOrNull(),
                     start = entry.time.toInt(),
                     end = lineEnd,
+                    nextStart = nextEntry?.time?.takeIf { it > entry.time },
+                    lineOnly = lineOnly,
                 ),
             )
         }
@@ -1252,6 +1285,8 @@ private fun buildLineSyncedLrcLine(
     romanizedText: String?,
     start: Int,
     end: Int,
+    nextStart: Long? = null,
+    lineOnly: Boolean = false,
 ): ISyncedLine {
     val translation = providedTranslationTextForEntry(entry).takeUnless { moe.rukamori.archivetune.resona.LyricsDepthBench.noTranslation }
     val normalizedRomanizedText = romanizedText?.trim()?.takeIf { it.isNotEmpty() }
@@ -1262,6 +1297,9 @@ private fun buildLineSyncedLrcLine(
             romanizedText = normalizedRomanizedText,
             start = start,
             end = end,
+            explicitEndMs = entry.durationMs.takeIf { it > 0L }?.let { entry.time + it },
+            nextStartMs = nextStart,
+            lineOnly = lineOnly,
         )
 
     return KaraokeLine.MainKaraokeLine(
@@ -1278,6 +1316,9 @@ private fun buildWrappingKaraokeSyllables(
     romanizedText: String?,
     start: Int,
     end: Int,
+    explicitEndMs: Long? = null,
+    nextStartMs: Long? = null,
+    lineOnly: Boolean = false,
 ): List<KaraokeSyllable> {
     val contentUnits = content.toLyricsWrappingUnits().ifEmpty { listOf(content) }
     val phoneticsByUnit = MutableList<String?>(contentUnits.size) { null }
@@ -1298,10 +1339,22 @@ private fun buildWrappingKaraokeSyllables(
         }
     }
 
-    val duration = (end - start).coerceAtLeast(contentUnits.size)
+    // Resona round 15: estimated word timing (syllables, pauses at punctuation);
+    // style "Off" lights the whole line at its start.
+    val estimated =
+        if (lineOnly) {
+            null
+        } else {
+            moe.rukamori.archivetune.resona.WordTimingEstimator.estimate(
+                tokens = contentUnits,
+                start = start / 1000.0,
+                end = explicitEndMs?.let { it / 1000.0 },
+                nextStart = nextStartMs?.let { it / 1000.0 },
+            )
+        }
     return contentUnits.mapIndexed { index, unit ->
-        val unitStart = start + (duration.toLong() * index / contentUnits.size).toInt()
-        val unitEnd = start + (duration.toLong() * (index + 1) / contentUnits.size).toInt()
+        val unitStart = if (estimated == null) start else (estimated[index].start * 1000.0).roundToInt()
+        val unitEnd = if (estimated == null) start else (estimated[index].end * 1000.0).roundToInt()
         KaraokeSyllable(
             content = unit,
             start = unitStart,

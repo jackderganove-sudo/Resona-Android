@@ -399,6 +399,38 @@ fun LyricsSettings(
             }
 
             item {
+                // Resona round 15: word animation (Enhanced renderer only).
+                val (wordStyle, onWordStyleChange) =
+                    rememberEnumPreference(
+                        moe.rukamori.archivetune.constants.LyricsWordStyleKey,
+                        defaultValue = com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.FILL,
+                    )
+                val wordStyleEnabled = lyricsMode == LyricsMode.ENHANCED
+                EnumListPreference(
+                    title = { Text(stringResource(R.string.lyrics_word_style)) },
+                    description =
+                        if (wordStyleEnabled) {
+                            stringResource(R.string.lyrics_word_style_description)
+                        } else {
+                            stringResource(R.string.lyrics_word_style_enhanced_only)
+                        },
+                    icon = { Icon(painterResource(R.drawable.animation), null) },
+                    selectedValue = wordStyle,
+                    onValueSelected = onWordStyleChange,
+                    isEnabled = wordStyleEnabled,
+                    valueText = {
+                        when (it) {
+                            com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.FILL -> stringResource(R.string.lyrics_word_style_fill)
+                            com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.GLOW -> stringResource(R.string.lyrics_word_style_glow)
+                            com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.BOUNCE -> stringResource(R.string.lyrics_word_style_bounce)
+                            com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.WAVE -> stringResource(R.string.lyrics_word_style_wave)
+                            com.mocharealm.accompanist.lyrics.ui.ResonaWordStyle.OFF -> stringResource(R.string.lyrics_word_style_off)
+                        }
+                    },
+                )
+            }
+
+            item {
                 val animationSettingsEnabled = lyricsMode == LyricsMode.V2
 
                 PreferenceEntry(

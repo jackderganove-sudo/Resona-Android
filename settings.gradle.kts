@@ -46,6 +46,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "ArchiveTune"
 include(":app")
+include(":accompanist-lyrics-ui")
+project(":accompanist-lyrics-ui").projectDir = file("third_party/accompanist-lyrics-ui")
 include(":core")
 include(":lyrics:kugou")
 include(":lyrics:lrclib")

@@ -616,4 +616,13 @@
     <string name="resona_top_mixes_network">keine Verbindung zum KI-Anbieter</string>
     <string name="resona_top_mixes_timeout">die KI hat zu lange gebraucht – versuch es noch einmal oder wähl ein schnelleres Modell</string>
     <string name="enable_amll_lyrics">AMLL-TTML-DB aktivieren (silbengenau, CC0)</string>
+    <string name="lyrics_word_style">Wort-Animation</string>
+    <string name="lyrics_word_style_description">Zeilen-synchrone Texte bekommen geschätzte Wortzeiten; echte Wortzeiten haben immer Vorrang</string>
+    <string name="lyrics_word_style_enhanced_only">Nur im erweiterten Lyrics-Modus</string>
+    <string name="lyrics_word_style_fill">Füllen</string>
+    <string name="lyrics_word_style_glow">Glow</string>
+    <string name="lyrics_word_style_bounce">Bounce</string>
+    <string name="lyrics_word_style_wave">Wave</string>
+    <string name="lyrics_word_style_off">Aus (nur Zeile)</string>
+    <string name="lyrics_word_timing_estimated">Wortzeiten geschätzt</string>
 </resources>

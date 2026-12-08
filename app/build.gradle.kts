@@ -443,7 +443,8 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive:1.4.0-alpha03")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
     implementation("androidx.documentfile:documentfile:1.1.0")
-    implementation(libs.accompanist.lyrics.ui)
+    // Resona round 15: vendored source (word styles), see third_party/accompanist-lyrics-ui.
+    implementation(project(":accompanist-lyrics-ui"))
     implementation(libs.accompanist.lyrics.core)
 }
 

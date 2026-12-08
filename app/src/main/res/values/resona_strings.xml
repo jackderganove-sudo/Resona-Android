@@ -143,4 +143,13 @@
     <string name="resona_top_mixes_network">no connection to the AI provider</string>
     <string name="resona_top_mixes_timeout">the AI took too long to answer – try again or choose a faster model</string>
     <string name="enable_amll_lyrics">Enable AMLL TTML DB lyrics (syllable-timed, CC0)</string>
+    <string name="lyrics_word_style">Word animation</string>
+    <string name="lyrics_word_style_description">Line-synced lyrics get estimated word timing; real word times always win</string>
+    <string name="lyrics_word_style_enhanced_only">Only in the Enhanced lyrics mode</string>
+    <string name="lyrics_word_style_fill">Fill</string>
+    <string name="lyrics_word_style_glow">Glow</string>
+    <string name="lyrics_word_style_bounce">Bounce</string>
+    <string name="lyrics_word_style_wave">Wave</string>
+    <string name="lyrics_word_style_off">Off (line only)</string>
+    <string name="lyrics_word_timing_estimated">Word timing estimated</string>
 </resources>

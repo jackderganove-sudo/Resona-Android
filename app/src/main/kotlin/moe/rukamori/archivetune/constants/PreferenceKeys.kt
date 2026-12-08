@@ -244,6 +244,9 @@ val EnableYouLyPlusLyricsKey = booleanKey("enableYouLyPlusLyrics")
 val EnableBinimumLyricsKey = booleanKey("enableBinimumLyrics")
 val EnableLrcRedLyricsKey = booleanKey("enableLrcRedLyrics")
 val EnableAmllLyricsKey = booleanKey("enableAmllLyrics")
+
+/** Resona round 15: word animation style (com.mocharealm…ResonaWordStyle name). */
+val LyricsWordStyleKey = stringPreferencesKey("lyricsWordStyle")
 val EnableSimpMusicLyricsKey = booleanKey("enableSimpMusicLyrics")
 val EnableMegalobizLyricsKey = booleanKey("enableMegalobizLyrics")
 val EnablePaxsenixLyricsKey = booleanKey("enablePaxsenixLyrics")
