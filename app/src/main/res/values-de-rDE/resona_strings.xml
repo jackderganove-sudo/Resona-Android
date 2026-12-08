@@ -652,4 +652,12 @@
     <string name="lyrics_own_version">Eigene Version</string>
     <string name="lyrics_use_own_version">Eigene Version verwenden</string>
     <string name="lyrics_use_own_version_hint">Dein bearbeiteter Songtext für diesen Song</string>
+    <string name="radio_no_repeat">Radio ohne Wiederholungen</string>
+    <string name="radio_no_repeat_desc">Lässt Songs der letzten %1$d h oder der letzten %2$d Songs aus; lädt neue nach statt zu wiederholen</string>
+    <string name="radio_no_repeat_hours">Gespielte Songs auslassen aus den letzten</string>
+    <string name="radio_no_repeat_songs">Die zuletzt gespielten Songs auslassen</string>
+    <plurals name="radio_hours">
+        <item quantity="one">%d Stunde</item>
+        <item quantity="other">%d Stunden</item>
+    </plurals>
 </resources>

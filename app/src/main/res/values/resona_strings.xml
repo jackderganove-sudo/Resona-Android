@@ -179,4 +179,12 @@
     <string name="lyrics_own_version">Own version</string>
     <string name="lyrics_use_own_version">Use own version</string>
     <string name="lyrics_use_own_version_hint">Your edited lyrics for this song</string>
+    <string name="radio_no_repeat">Radio without repeats</string>
+    <string name="radio_no_repeat_desc">Skips songs from the last %1$d h or the last %2$d songs; loads new ones instead of repeating</string>
+    <string name="radio_no_repeat_hours">Skip songs played in the last</string>
+    <string name="radio_no_repeat_songs">Skip the last songs played</string>
+    <plurals name="radio_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
 </resources>

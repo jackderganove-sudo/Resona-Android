@@ -246,7 +246,12 @@ val EnableLrcRedLyricsKey = booleanKey("enableLrcRedLyrics")
 val EnableAmllLyricsKey = booleanKey("enableAmllLyrics")
 
 /** Resona round 15: word animation style (com.mocharealm…ResonaWordStyle name). */
-val LyricsWordStyleKey = stringPreferencesKey("lyricsWordStyle")
+val LyricsWordStyleKey = stringKey("lyricsWordStyle")
+
+/** Resona round 15: radio without repeats (hours / last songs). */
+val RadioNoRepeatKey = booleanKey("radioNoRepeat")
+val RadioNoRepeatHoursKey = intKey("radioNoRepeatHours")
+val RadioNoRepeatSongsKey = intKey("radioNoRepeatSongs")
 val EnableSimpMusicLyricsKey = booleanKey("enableSimpMusicLyrics")
 val EnableMegalobizLyricsKey = booleanKey("enableMegalobizLyrics")
 val EnablePaxsenixLyricsKey = booleanKey("enablePaxsenixLyrics")

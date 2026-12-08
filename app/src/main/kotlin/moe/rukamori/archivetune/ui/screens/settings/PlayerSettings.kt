@@ -576,6 +576,47 @@ fun PlayerSettings(navController: NavController) {
             }
 
             PreferenceGroup(title = stringResource(R.string.queue)) {
+                // Resona round 15: radio without repeats.
+                item {
+                    val (noRepeat, onNoRepeatChange) = rememberPreference(moe.rukamori.archivetune.constants.RadioNoRepeatKey, defaultValue = true)
+                    val (noRepeatHours, onNoRepeatHoursChange) = rememberPreference(
+                        moe.rukamori.archivetune.constants.RadioNoRepeatHoursKey,
+                        defaultValue = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.DEFAULT_HOURS,
+                    )
+                    val (noRepeatSongs, onNoRepeatSongsChange) = rememberPreference(
+                        moe.rukamori.archivetune.constants.RadioNoRepeatSongsKey,
+                        defaultValue = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.DEFAULT_SONGS,
+                    )
+                    val radioContext = androidx.compose.ui.platform.LocalContext.current
+                    androidx.compose.foundation.layout.Column {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.radio_no_repeat)) },
+                            description = stringResource(R.string.radio_no_repeat_desc, noRepeatHours, noRepeatSongs),
+                            icon = { Icon(painterResource(R.drawable.radio), null) },
+                            checked = noRepeat,
+                            onCheckedChange = onNoRepeatChange,
+                        )
+                        NumberPickerPreference(
+                            title = { Text(stringResource(R.string.radio_no_repeat_hours)) },
+                            value = noRepeatHours,
+                            onValueChange = onNoRepeatHoursChange,
+                            minValue = 0,
+                            maxValue = 48,
+                            valueText = { radioContext.resources.getQuantityString(R.plurals.radio_hours, it, it) },
+                            isEnabled = noRepeat,
+                        )
+                        NumberPickerPreference(
+                            title = { Text(stringResource(R.string.radio_no_repeat_songs)) },
+                            value = noRepeatSongs,
+                            onValueChange = onNoRepeatSongsChange,
+                            minValue = 0,
+                            maxValue = 300,
+                            valueText = { it.toString() },
+                            isEnabled = noRepeat,
+                        )
+                    }
+                }
+
                 item {
                     SwitchPreference(
                         title = { Text(stringResource(R.string.persistent_queue)) },

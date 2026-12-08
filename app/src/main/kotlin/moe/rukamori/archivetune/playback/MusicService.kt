@@ -569,6 +569,35 @@ class MusicService :
     private var recommendationRequest: Job? = null
     private var recommendationGeneration = 0L
     private var recommendationSeed: String? = null
+
+    // Resona round 15: radio without repeats (seeds that take turns, reload count).
+    private var resonaRadioSeed: String? = null
+    private val resonaRadioPlayed = ArrayDeque<String>()
+    private var resonaRadioReloads = 0
+
+    private fun resonaNoRepeatConfig() =
+        moe.rukamori.archivetune.resona.radio.RadioNoRepeat.Config(
+            enabled = dataStore.get(moe.rukamori.archivetune.constants.RadioNoRepeatKey, true),
+            hours = dataStore.get(moe.rukamori.archivetune.constants.RadioNoRepeatHoursKey, moe.rukamori.archivetune.resona.radio.RadioNoRepeat.DEFAULT_HOURS),
+            songs = dataStore.get(moe.rukamori.archivetune.constants.RadioNoRepeatSongsKey, moe.rukamori.archivetune.resona.radio.RadioNoRepeat.DEFAULT_SONGS),
+        )
+
+    /** Next batch for a radio that had nothing new: its next page, else a queue from the next seed. */
+    private suspend fun resonaReloadRadio(queue: YouTubeQueue, seedId: String): Pair<YouTubeQueue, List<MediaItem>> =
+        withContext(Dispatchers.IO) {
+            val hideExplicit = dataStore.get(HideExplicitKey, false)
+            val hideVideo = dataStore.get(HideVideoKey, false)
+            if (queue.hasNextPage()) {
+                val page = queue.fetchNextPage()
+                queue.acceptNextPage(page)
+                queue to page.items.map { it.toMediaItem().withQueueEntry(recommended = true) }.filterPlaybackContent(hideExplicit, hideVideo)
+            } else {
+                val seeds = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.seeds(resonaRadioSeed ?: seedId, resonaRadioPlayed.toList())
+                val seed = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.seedFor(seeds, ++resonaRadioReloads) ?: seedId
+                val next = YouTubeQueue(WatchEndpoint(videoId = seed), followAutomixPreview = true)
+                next to next.getInitialStatus().items.filterPlaybackContent(hideExplicit, hideVideo)
+            }
+        }
     private var recommendationBuffer: List<MediaItem> = emptyList()
     private var failedRecommendation: Triple<WatchEndpoint, Boolean, String?>? = null
     private var queuePageJob: Job? = null
@@ -4425,6 +4454,20 @@ class MusicService :
                 initialStatus = initialStatus.copy(items = expandedItems)
             }
             if (currentQueue !== queue) return@launch
+            // Resona round 15: a fresh radio leaves out recently played songs (the start song stays).
+            if (queue.isRadio) {
+                val noRepeat = resonaNoRepeatConfig()
+                if (noRepeat.enabled) {
+                    val blocked = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.blockedNow(noRepeat)
+                    val start = initialStatus.mediaItemIndex.coerceIn(0, initialStatus.items.size)
+                    val head = initialStatus.items.take(start + 1)
+                    val tail = initialStatus.items.drop(start + 1).filter { it.mediaId !in blocked }
+                    initialStatus = initialStatus.copy(items = head + tail)
+                }
+                resonaRadioSeed = preloadItem?.mediaId ?: initialStatus.items.firstOrNull()?.mediaId
+                resonaRadioPlayed.clear()
+                resonaRadioReloads = 0
+            }
             if (queue is YouTubeQueue && queue.isRadio) {
                 recommendationQueue = queue
                 queueRecommendations.value = QueueRecommendations(chips = queue.chips)
@@ -4662,6 +4705,9 @@ class MusicService :
         recommendationBuffer = emptyList()
         failedRecommendation = null
         queueRecommendations.value = QueueRecommendations()
+        resonaRadioSeed = null
+        resonaRadioPlayed.clear()
+        resonaRadioReloads = 0
     }
 
     fun refreshQueueRecommendations(force: Boolean = false) {
@@ -4863,8 +4909,20 @@ class MusicService :
         infiniteQueueLoading.value = true
         infiniteQueueJob = scope.launch {
             try {
+                // Resona round 15: a new radio batch comes from the seeds in turn.
+                val noRepeat = resonaNoRepeatConfig()
+                if (resonaRadioSeed == null) resonaRadioSeed = seedId
+                val freshSeed =
+                    if (noRepeat.enabled && active == null) {
+                        moe.rukamori.archivetune.resona.radio.RadioNoRepeat.seedFor(
+                            moe.rukamori.archivetune.resona.radio.RadioNoRepeat.seeds(resonaRadioSeed ?: seedId, resonaRadioPlayed.toList()),
+                            resonaRadioReloads++,
+                        ) ?: seedId
+                    } else {
+                        seedId
+                    }
                 val queue = active
-                    ?: YouTubeQueue(WatchEndpoint(videoId = seedId), followAutomixPreview = true)
+                    ?: YouTubeQueue(WatchEndpoint(videoId = freshSeed), followAutomixPreview = true)
                 val buffered = if (active != null) recommendationBuffer else emptyList()
                 val fetchPage = recommendationQueue === queue && buffered.isEmpty() && queue.hasNextPage()
                 val (page, items) = withContext(Dispatchers.IO) {
@@ -4881,8 +4939,19 @@ class MusicService :
                 ) return@launch
                 page?.let(queue::acceptNextPage)
                 val known = (0 until player.mediaItemCount).mapTo(mutableSetOf()) { player.getMediaItemAt(it).mediaId }
-                val additions = items.filter { known.add(it.mediaId) }.map { it.withQueueEntry(recommended = true) }
-                if (additions.isEmpty() && !queue.hasNextPage()) {
+                // Resona round 15: leave out recently played songs; reload instead of repeating.
+                val blocked = moe.rukamori.archivetune.resona.radio.RadioNoRepeat.blockedNow(noRepeat)
+                var additions = items.filter { known.add(it.mediaId) && it.mediaId !in blocked }.map { it.withQueueEntry(recommended = true) }
+                var activeQueue = queue
+                var reloads = 0
+                while (noRepeat.enabled && additions.isEmpty() && reloads < moe.rukamori.archivetune.resona.radio.RadioNoRepeat.MAX_RELOADS) {
+                    reloads++
+                    val (nextQueue, more) = resonaReloadRadio(activeQueue, seedId)
+                    activeQueue = nextQueue
+                    additions = more.filter { known.add(it.mediaId) && it.mediaId !in blocked }.map { it.withQueueEntry(recommended = true) }
+                }
+                if (generation != infiniteQueueGeneration || currentQueue !== source) return@launch
+                if (additions.isEmpty() && !activeQueue.hasNextPage()) {
                     if (queue === recommendationQueue) recommendationBuffer = emptyList()
                     queueRecommendations.value = queueRecommendations.value.copy(failed = true)
                     return@launch
@@ -4891,10 +4960,10 @@ class MusicService :
                 appendRecommendations(additions)
                 if (resumeAfterEnd && player.hasNextMediaItem()) player.seekToNextMediaItem()
                 recommendationBuffer = emptyList()
-                recommendationQueue = queue
+                recommendationQueue = activeQueue
                 recommendationSeed = seedId
-                val updated = queueRecommendations.value.acceptResponse(queue.chips)
-                queue.updateChips(updated.chips)
+                val updated = queueRecommendations.value.acceptResponse(activeQueue.chips)
+                activeQueue.updateChips(updated.chips)
                 queueRecommendations.value = updated
             } catch (error: CancellationException) {
                 throw error
@@ -4924,8 +4993,11 @@ class MusicService :
                 if (currentQueue !== queue || player.playbackState == STATE_IDLE) return@launch
                 val queuePlayer = queueEditPlayer()
                 val knownEntries = queuePlayer.getQueueWindows().mapNotNullTo(mutableSetOf()) { it.mediaItem.metadata?.setVideoId }
+                // Resona round 15: radios leave out recently played songs.
+                val blocked = if (queue.isRadio) moe.rukamori.archivetune.resona.radio.RadioNoRepeat.blockedNow(resonaNoRepeatConfig()) else emptySet()
                 val additions = items.filter { item ->
-                    item.metadata?.setVideoId?.takeIf { it.isNotBlank() }?.let(knownEntries::add) ?: true
+                    item.mediaId !in blocked &&
+                        (item.metadata?.setVideoId?.takeIf { it.isNotBlank() }?.let(knownEntries::add) ?: true)
                 }.map { it.withQueueEntry() }
                 val windows = queuePlayer.getQueueWindows()
                 val upcoming = upcomingRecommendationWindows(queuePlayer).mapTo(mutableSetOf()) { it.uid }
@@ -7351,6 +7423,15 @@ class MusicService :
         }
 
         crossfadeSuppressedMediaId = null
+
+        // Resona round 15: play log for "radio without repeats".
+        mediaItem?.mediaId?.let { id ->
+            moe.rukamori.archivetune.resona.radio.RadioNoRepeat.recordPlay(id)
+            if (mediaItem.isQueueRecommendation) {
+                resonaRadioPlayed.addLast(id)
+                while (resonaRadioPlayed.size > 20) resonaRadioPlayed.removeFirst()
+            }
+        }
 
         beginHistorySession(mediaItem?.mediaId, forceNew = true)
 

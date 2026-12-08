@@ -214,6 +214,7 @@ class App :
         LrcRed.setUserAgent("Resona", BuildConfig.VERSION_NAME)
         moe.rukamori.archivetune.resona.amll.AmllTtmlDb.configure(filesDir, "Resona", BuildConfig.VERSION_NAME)
         moe.rukamori.archivetune.resona.editor.OwnLyricsStore.configure(filesDir)
+        moe.rukamori.archivetune.resona.radio.RadioNoRepeat.configure(filesDir)
         // Only counts and file names, never lyrics text.
         moe.rukamori.archivetune.resona.amll.AmllTtmlDb.logger = { moe.rukamori.archivetune.utils.GlobalLog.append(android.util.Log.INFO, "AMLL", it) }
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { moe.rukamori.archivetune.resona.amll.AmllTtmlDb.warmUp() }
