@@ -429,7 +429,15 @@ class ResolveAudioStreamUseCase
                 resolveWithAuth(request, priority)
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
-                if (request.authState.hasLoginCookie || !failure.needsAnotherClient()) throw failure
+                // Resona: a failing BotGuard token engine also falls back (see StreamFallback).
+                if (!moe.rukamori.archivetune.resona.stream.StreamFallback.shouldTryNativeClients(
+                        failure = failure,
+                        hasLogin = request.authState.hasLoginCookie,
+                        youtubeiWantsAnotherClient = failure.needsAnotherClient(),
+                    )
+                ) {
+                    throw failure
+                }
                 resolveWithNativeClients(request, failure)
             }
 
@@ -440,7 +448,12 @@ class ResolveAudioStreamUseCase
             request: AudioStreamRequest,
             youtubeiFailure: Exception,
         ): ResolvedAudioStream {
-            Timber.tag(TAG).i("youtubei: %s without login for %s, trying the app's own clients (iOS first)", youtubeiFailure.message, request.mediaId)
+            Timber.tag(TAG).i(
+                "youtubei: %s (login %s) for %s, trying the app's own clients (iOS first)",
+                youtubeiFailure.message,
+                request.authState.hasLoginCookie,
+                request.mediaId,
+            )
             val data =
                 YTPlayerUtils.playerResponseForPlayback(
                     videoId = request.mediaId,
