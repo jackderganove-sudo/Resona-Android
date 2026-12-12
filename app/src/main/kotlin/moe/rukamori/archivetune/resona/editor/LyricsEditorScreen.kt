@@ -210,11 +210,12 @@ fun ResonaLyricsEditor(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = ::close) { Icon(painterResource(R.drawable.close), stringResource(R.string.lyrics_editor_close)) }
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.lyrics_editor_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.lyrics_editor_title), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(title, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { lines = undo.removeAt(undo.lastIndex); dirty = true }, enabled = undo.isNotEmpty()) {
-                        Text(stringResource(R.string.lyrics_editor_undo))
+                    // Icon instead of a text button: "Rückgängig" squeezed the title into "bearbeite/n" (Pixel, 08.12.).
+                    IconButton(onClick = { lines = undo.removeAt(undo.lastIndex); dirty = true }, enabled = undo.isNotEmpty()) {
+                        Icon(painterResource(R.drawable.resona_undo), stringResource(R.string.lyrics_editor_undo))
                     }
                     Button(
                         onClick = { onSave(LyricsEditModel.toLrc(lines)); dirty = false; onDismiss() },
